@@ -106,3 +106,85 @@ test('ClientPayload traegt die eingestellte WhatsApp-Web-Version (Login und Regi
 	const props = proto.DeviceProps.decode(reg.devicePairingData.deviceProps)
 	assert.equal(props.os, 'Ubuntu')
 })
+
+// --- Dekodier-Härtung (protobufjs-cli 1.1.3 / protobufjs >= 7.5.6) -------------------------------------
+// Zitatkette Message.extendedTextMessage(6) → ExtendedTextMessage.contextInfo(17) → ContextInfo.quotedMessage(3) →
+// Message …: jede Zitat-Ebene sind drei Dekodierstufen. Die Bytes werden direkt gebaut (ohne encode), damit auch
+// 20 000 Ebenen schnell und ohne Rekursion entstehen.
+const varint = (n) => {
+	const out = []
+	while (n > 127) { out.push((n & 127) | 128); n >>>= 7 }
+	out.push(n)
+	return out
+}
+const zitatKette = (ebenen) => {
+	const innen = Buffer.concat([Buffer.from([0x0a]), Buffer.from(varint(5)), Buffer.from('innen')]) // conversation = 1
+	const koepfe = []
+	let len = innen.length
+	for (let i = 0; i < ebenen; i++) {
+		const ctx = [0x1a, ...varint(len)] // ContextInfo.quotedMessage = 3
+		const ctxLen = ctx.length + len
+		const ext = [0x8a, 0x01, ...varint(ctxLen)] // ExtendedTextMessage.contextInfo = 17
+		const extLen = ext.length + ctxLen
+		const msg = [0x32, ...varint(extLen)] // Message.extendedTextMessage = 6
+		koepfe.push(Buffer.from([...msg, ...ext, ...ctx]))
+		len = msg.length + extLen
+	}
+	return Buffer.concat([...koepfe.reverse(), innen])
+}
+const innersteNachricht = (msg) => {
+	let tiefe = 0
+	while (msg.extendedTextMessage) { msg = msg.extendedTextMessage.contextInfo.quotedMessage; tiefe++ }
+	return { msg, tiefe }
+}
+
+test('Dekoder: Tiefengrenze wie protoc (100 Stufen), Zitatkette 20 ok, 40 abgelehnt', () => {
+	const { Reader, util } = require('protobufjs/minimal')
+	assert.equal(Reader.recursionLimit, 100, 'protobufjs >= 7.5.6 nötig (Tiefengrenze)')
+	assert.equal(typeof util.makeProp, 'function', 'protobufjs >= 7.5.6 nötig (__proto__-Schutz)')
+	const flach = innersteNachricht(proto.Message.decode(zitatKette(20)))
+	assert.equal(flach.tiefe, 20)
+	assert.equal(flach.msg.conversation, 'innen')
+	// Grenze: 3 Stufen je Ebene → 33 Ebenen gehen, ab der 34. wird abgelehnt
+	assert.equal(innersteNachricht(proto.Message.decode(zitatKette(33))).tiefe, 33)
+	assert.throws(() => proto.Message.decode(zitatKette(34)), /maximum nesting depth exceeded/)
+	assert.throws(() => proto.Message.decode(zitatKette(40)), /maximum nesting depth exceeded/)
+})
+
+test('Dekoder: 20 000 Ebenen enden mit sauberem Fehler statt Stack-Überlauf', () => {
+	const buf = zitatKette(20000)
+	assert.throws(() => proto.Message.decode(buf), (err) => {
+		assert.ok(!(err instanceof RangeError), `kein RangeError erwartet, war: ${err.message}`)
+		assert.match(err.message, /maximum nesting depth exceeded/)
+		return true
+	})
+	// Auch eine WebMessageInfo-Hülle (wie im Verlauf) bricht sauber ab
+	const hülle = Buffer.concat([Buffer.from([0x12]), Buffer.from(varint(buf.length)), buf]) // WebMessageInfo.message = 2
+	assert.throws(() => proto.WebMessageInfo.decode(hülle), /maximum nesting depth exceeded/)
+})
+
+test('Dekoder: Länge über das Pufferende wird abgelehnt, unbekannte Felder werden übersprungen', () => {
+	// extendedTextMessage mit Länge 5, aber nur 1 Byte da
+	assert.throws(() => proto.Message.decode(Buffer.from([0x32, 0x05, 0x0a])), RangeError)
+	// unbekanntes Feld 9999 (varint) und unbekanntes Längenfeld 9998 vor conversation: wird übersprungen
+	const unbekannt = Buffer.from([...varint((9999 << 3) | 0), 0x07, ...varint((9998 << 3) | 2), 0x02, 0x41, 0x42, 0x0a, 0x02, 0x68, 0x69])
+	assert.equal(proto.Message.decode(unbekannt).conversation, 'hi')
+})
+
+test('fromObject/Konstruktor: __proto__ verändert weder Prototyp noch Object.prototype, Tiefe begrenzt', () => {
+	const roh = JSON.parse('{"__proto__":{"verseucht":true},"conversation":"x"}')
+	const m = new proto.Message(roh)
+	assert.equal(Object.getPrototypeOf(m), proto.Message.prototype)
+	assert.equal(m.verseucht, undefined)
+	const f = proto.Message.fromObject(roh)
+	assert.equal(Object.getPrototypeOf(f), proto.Message.prototype)
+	assert.equal(f.conversation, 'x')
+	assert.equal(f.verseucht, undefined)
+	assert.equal({}.verseucht, undefined)
+	let tief = { conversation: 'innen' }
+	for (let i = 0; i < 40; i++) tief = { extendedTextMessage: { contextInfo: { quotedMessage: tief } } }
+	assert.throws(() => proto.Message.fromObject(tief), /maximum nesting depth exceeded/)
+	let flach = { conversation: 'innen' }
+	for (let i = 0; i < 20; i++) flach = { extendedTextMessage: { contextInfo: { quotedMessage: flach } } }
+	assert.equal(innersteNachricht(proto.Message.fromObject(flach)).msg.conversation, 'innen')
+})
