@@ -12,7 +12,7 @@
 [![Node](https://img.shields.io/badge/Node-16+-4caf50?style=for-the-badge&logo=node.js)](https://nodejs.org)
 
 <p align="center">
-  <img src="https://files.catbox.moe/5bqumy.jpeg" width="780" alt="@neelegirly/baileys Hero" />
+  <img src="https://raw.githubusercontent.com/neelegirly/baileys/2cdf5137b9c0b3f146b45a19407c8f6414cfd886/assets/neelegirly.jpg" width="780" alt="@neelegirly/baileys Hero" />
 </p>
 
 <p align="center"><sub>2026 Glow-Up Edition · self-healing QR/Pairing · Companion-Stack auf <strong>2.3.1 / 1.8.14 / 1.0.35</strong></sub></p>
@@ -330,3 +330,10 @@ Es gibt keine automatische Umstellung vorhandener Nachrichten.
 <div align="center">
 <sub>Made with 🎀 by Neelegirly · Fork von WhiskeySockets/Baileys</sub>
 </div>
+
+## Update 2.3.3 – selektive Baileys-7-Kompatibilität
+
+- Neues QR-Deep-Link-Format und passende Companion-Kennung beim Pairing.
+- RC12-Schutz gegen fremde History-/App-State-/Placeholder-Protokollnachrichten; PN-/LID-Selbstzuordnung geprüft.
+- Bestehende Onimai-Erweiterungen und Sitzungsformate erhalten.
+- 75 automatisierte Tests bestanden. Produktive WhatsApp-Verifikation und Veröffentlichung sind getrennte Release-Schritte.
