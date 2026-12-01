@@ -1,4 +1,5 @@
 export * from './generics'
+export * from './companion-reg-client-utils'
 export * from './decode-wa-message'
 export * from './messages'
 export * from './interactive-envelope'

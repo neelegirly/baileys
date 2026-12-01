@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.3.3 – Selektive Baileys-7-Protokoll- und Sicherheitskorrekturen
+
+- QR-Kopplung verwendet das neue `https://wa.me/settings/linked_devices#`-Format mit fünf Feldern. Die vier bisherigen Referenz-/Schlüsselfelder bleiben bytegetreu erhalten.
+- QR und Pairing-Code-Registrierung verwenden dieselben Companion-Web-Client-IDs (unter anderem Windows Desktop = 8, andere Desktop-Clients = 7). Das bisherige `getPlatformId` und benutzerdefinierte Pairing-Codes bleiben kompatibel verfügbar.
+- Sicherheitskorrektur GHSA-qvv5-jq5g-4cgg aus RC12: Verlaufssynchronisierung, App-State-Schlüsselfreigaben, LID-Migrationsnachrichten und Placeholder-Resend-Antworten werden nur vom eigenen Gerät verarbeitet. Nachrichtenbearbeitung, Widerrufe und Ablauf-Einstellungen anderer Nutzer bleiben erhalten.
+- Selektive Quellen: WhiskeySockets/Baileys `v7.0.0` (`8e2544459b1e3015e278896aacd8f1f47045d82b`) und Sicherheitscommit `3beb08eecfcb4e65722e674034bd84fb11a9de35`, MIT. Kein Austausch von WAProto, Signal-Sitzungen, Auth-Dateiformaten oder Onimai-Sonderfunktionen. Der bestehende 405-Versionswächter bleibt erhalten.
+- Neue Offline-/Loopback-Regressionen prüfen QR-Inhalt, echte Socket-QR-Ereignisse und Pairing-Binärknoten, fremde/verschachtelte Protokollnachrichten sowie erlaubte eigene und fremde Operationen. Echte WhatsApp-Anmeldung und bestehende Produktivsitzungen müssen vor Live-Veröffentlichung zusätzlich geprüft werden.
+
 ## v2.3.2 – 🌸 Onimai-Versionswächter + Onimai ProtoUpdater (Ausfall „405“ vom 01.12.2026)
 
 **Anlass:** Am 01.12.2026 gegen 01:10 MEZ lehnte WhatsApp alle Anmeldungen mit `Connection Failure (405)` ab
