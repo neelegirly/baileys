@@ -15,9 +15,9 @@
   <img src="https://files.catbox.moe/5bqumy.jpeg" width="780" alt="@neelegirly/baileys Hero" />
 </p>
 
-<p align="center"><sub>2026 Glow-Up Edition · self-healing QR/Pairing · Companion-Stack auf <strong>2.3.1 / 1.8.14 / 1.0.35</strong></sub></p>
+<p align="center"><sub>2026 Glow-Up Edition · self-healing QR/Pairing · Companion-Stack auf <strong>2.4.0 / 1.8.14 / 1.0.35</strong></sub></p>
 
-[**Installation**](#-installation) · [**Quickstart**](#-quickstart) · [**Was ist dieser Fork?**](#-was-ist-dieser-fork) · [**Versionsschema**](#-versionsschema) · [**Message-ID**](#-message-id-anpassung-neele) · [**Release Notes**](#-release-notes-230)
+[**Installation**](#-installation) · [**Quickstart**](#-quickstart) · [**Was ist dieser Fork?**](#-was-ist-dieser-fork) · [**Versionsschema**](#-versionsschema) · [**Message-ID**](#-message-id-anpassung-neele) · [**Sound-Sticker**](#-sound-sticker-ab-240) · [**Release Notes**](#-release-notes-240)
 
 </div>
 
@@ -291,6 +291,21 @@ sock.ev.on('messages.upsert', async ({ messages }) => {
 
 Ob ein echter Sound-Sticker genau in dieser Form ankommt und auf allen Geräten mit Ton erscheint, prüft die Abnahme in
 `docs/onimai-abnahme-sound-sticker.md` (nur im Repository).
+
+## 📝 Release Notes `2.4.0`
+
+- 🧬 WAProto aus WhatsApp Web `2.3000.1056665813` (857 Typen, 280 neu), erzeugt mit protobufjs-cli 1.1.3 über
+  `scripts/onimai-proto-generate.cjs`. Alte Pfade (`Message.HistorySyncNotification.HistorySyncType`,
+  `Message.PollCreationMessage.PollType`, `Message.BotFeedbackMessage`) bleiben als Alias.
+- 🛡️ Dekoder mit Tiefengrenze wie protoc (tiefe Zitatketten ab der 34. Ebene abgelehnt statt Stack-Überlauf),
+  Bereichsprüfungen und `__proto__`-Schutz; `protobufjs` ab `^7.6.6`.
+- 🎵 Sound-Sticker senden (`{ sticker, audio }`) und empfangen (`extractStickerAudio`), siehe oben.
+- 📊 Umfragen V5 (jetzt Feld 111) und V6 gehen beim Normalisieren nicht mehr verloren; neu `getPollCreationMessage`.
+- 👤 `fetchStatus`: kein 01.01.1970 mehr, Fehler je Nutzer, neues Feld `state`.
+- 🔧 Medien-Upload wartet, bis die verschlüsselte Datei fertig geschrieben ist; Wellenform von Sprachnachrichten auch
+  mit `seconds`.
+- ⚠️ Karussell: `CarouselCardType` hat im neuen Schema andere Bedeutungen (`UNKNOWN`, `HSCROLL_CARDS`,
+  `ALBUM_IMAGE`). Details im CHANGELOG.
 
 ## 📝 Release Notes `2.3.2`
 

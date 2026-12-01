@@ -1,6 +1,10 @@
 # Changelog
 
-## Unveröffentlicht (2.4.0) – 🎵 WAProto auf WhatsApp Web 2.3000.1056665813
+## v2.4.0 – 🎵 WAProto auf WhatsApp Web 2.3000.1056665813: Sound-Sticker, Umfrage V5/V6, Dekoder-Härtung
+
+MINOR: neue Nachrichtentypen (Sound-Sticker, Umfrage V6, 280 neue Schema-Typen) und neue Hilfsfunktionen. Verträglich:
+alte Schema-Pfade bleiben als Alias, bestehende Sticker-/Umfrage-Verarbeitung funktioniert weiter. Verhaltensänderung:
+`{ sticker, audio }` sendet jetzt einen Sound-Sticker statt still nur den Sticker.
 
 ### 🛡️ Dekoder-Härtung (gleiches Schema, eigener Commit — notfalls allein als 2.3.3)
 - `WAProto/index.js` + `index.d.ts` mit protobufjs-cli 1.1.3 neu erzeugt. `decode()` hat jetzt eine Tiefengrenze wie
@@ -73,7 +77,7 @@
   Struktur, ohne Schlüssel, Hashes, Links und volle Nummern) und die Anleitung `docs/onimai-abnahme-sound-sticker.md`
   mit Ergebnistabelle für iPhone, Android, Web und Desktop. Beides nicht im npm-Paket.
 
-## Unveröffentlicht – 👤 fetchStatus ehrlich (Upstream-Issue #2448)
+### 👤 fetchStatus ehrlich (Upstream-Issue #2448)
 
 - `USyncStatusProtocol.parser`: ohne gültigen Zeitstempel (`t` fehlt, `0` oder kaputt) fehlt `setAt` jetzt (`undefined`),
   statt 01.01.1970 zu melden.
