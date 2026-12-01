@@ -38,6 +38,22 @@
 - Kein Dekoder wirft wegen fehlender Felder (`REQUIRED` steht im Schema als `optional`); geprüft für alle 633 Nachrichtentypen.
 - Tests `tests/waproto-schema.test.cjs` (10 Fälle) und 4 Härtungsfälle in `tests/proto-roundtrip.test.cjs`.
 
+### 🎵 Sound-Sticker empfangen
+- Ein Sound-Sticker kommt als `audioStickerMessage` (Feld 134, Hülle `FutureProofMessage`) mit `stickerMessage` und darin
+  `audioMessage` (Feld 26, `oneof audio`). `normalizeMessageContent` packt die Hülle jetzt aus wie `ephemeralMessage`:
+  `getContentType` liefert danach `stickerMessage`, der Ton steckt in `stickerMessage.audioMessage`. Damit zählt ein
+  Sound-Sticker als echte Nachricht, `downloadMediaMessage` lädt das Sticker-Bild wie bei jedem Sticker, und Bots, die
+  Sticker schon verarbeiten, sehen ihn ohne Änderung als Sticker. Roh (`getContentType(msg.message)`) heißt er weiter
+  `audioStickerMessage`.
+- Neu: `extractStickerAudio(msg)` liefert `{ sticker, audio, isAudioSticker }` ohne etwas herunterzuladen (auch in
+  `ephemeralMessage`/`viewOnce` und aus einer ganzen `WAMessage`). Den Ton lädt man bei Bedarf mit
+  `downloadContentFromMessage(audio, 'audio')`. Liegt `audioMessage` neben statt im Sticker, wird es als Rückfall ebenfalls
+  erkannt (an einer echten Nachricht noch nicht belegt).
+- Neu exportiert: `getFutureProofMessage(msg)` (eine Hüllen-Ebene); die Liste der Hüllen ist dieselbe wie bisher, plus
+  `audioStickerMessage`.
+- Unbekannte Felder (alle Wire-Typen, auf jeder Ebene) und eine Hülle ohne bekannten Inhalt brechen nichts ab.
+- Tests `tests/sound-sticker.test.cjs` mit einem von Hand gebauten Testvektor (125 Byte, keine echten Schlüssel).
+
 ## Unveröffentlicht – 👤 fetchStatus ehrlich (Upstream-Issue #2448)
 
 - `USyncStatusProtocol.parser`: ohne gültigen Zeitstempel (`t` fehlt, `0` oder kaputt) fehlt `setAt` jetzt (`undefined`),

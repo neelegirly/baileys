@@ -40,6 +40,22 @@ export declare const getContentType: (content: WAProto.IMessage | undefined) => 
  * @returns
  */
 export declare const normalizeMessageContent: (content: WAMessageContent | null | undefined) => WAMessageContent | undefined
+/** Eine Hüllen-Ebene (FutureProofMessage: ephemeral, viewOnce, editiert, Sound-Sticker …) oder undefined. */
+export declare function getFutureProofMessage(message: WAMessageContent | null | undefined): proto.Message.IFutureProofMessage | undefined
+/** Sticker- und Audio-Teil eines Sound-Stickers (ohne Download). */
+export interface StickerAudioParts {
+    /** der Sticker (WebP), wie bei einem normalen Sticker */
+    sticker: proto.Message.IStickerMessage
+    /** der Ton (Opus/OGG) — fehlt bei einem Sticker ohne Ton */
+    audio?: proto.Message.IAudioMessage
+    /** true, wenn die Nachricht als Sound-Sticker kam (audioStickerMessage) oder der Sticker einen Ton trägt */
+    isAudioSticker: boolean
+}
+/**
+ * Sticker- und Audio-Teil eines Sound-Stickers (audioStickerMessage = 134 → stickerMessage.audioMessage = 26),
+ * ohne etwas herunterzuladen. Auch verpackt (ephemeral, viewOnce …). undefined, wenn kein Sticker darin ist.
+ */
+export declare const extractStickerAudio: (message: WAMessageContent | WAMessage | null | undefined) => StickerAudioParts | undefined
 
 /**
  * Extract the true message content from a message
