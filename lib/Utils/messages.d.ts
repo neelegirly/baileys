@@ -66,6 +66,10 @@ type VoteAggregation = {
     voters: string[]
 }
 
+/** Felder, die eine Umfrage direkt als PollCreationMessage tragen. */
+export declare const POLL_CREATION_KEYS: readonly ['pollCreationMessage', 'pollCreationMessageV2', 'pollCreationMessageV3', 'pollCreationMessageV5', 'pollCreationMessageV6']
+/** PollCreationMessage einer Nachricht (V1, V2, V3, V5, V6; V4 über normalizeMessageContent) oder undefined. */
+export declare function getPollCreationMessage(message: WAMessageContent | null | undefined): proto.Message.IPollCreationMessage | undefined
 /**
  * Aggregates all poll updates in a poll.
  * @param msg the poll creation message

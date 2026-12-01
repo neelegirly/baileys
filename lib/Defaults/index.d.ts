@@ -26,7 +26,7 @@ export declare const WA_CERT_DETAILS: {
     SERIAL: number
 }
 
-export declare const PROCESSABLE_HISTORY_TYPES: proto.Message.HistorySyncNotification.HistorySyncType[]
+export declare const PROCESSABLE_HISTORY_TYPES: proto.Message.HistorySyncType[]
 
 export declare const DEFAULT_CONNECTION_CONFIG: SocketConfig
 

@@ -1,5 +1,43 @@
 # Changelog
 
+## Unveröffentlicht (2.4.0) – 🎵 WAProto auf WhatsApp Web 2.3000.1056665813
+
+### 🛡️ Dekoder-Härtung (gleiches Schema, eigener Commit — notfalls allein als 2.3.3)
+- `WAProto/index.js` + `index.d.ts` mit protobufjs-cli 1.1.3 neu erzeugt. `decode()` hat jetzt eine Tiefengrenze wie
+  protoc (100 Stufen): eine Zitatkette `extendedTextMessage → contextInfo → quotedMessage → …` wird ab der 34. Ebene
+  mit „maximum nesting depth exceeded“ abgelehnt (bisher: 20 000 Ebenen → Stack-Überlauf). Im Empfangsweg wird daraus
+  wie bei jedem kaputten Inhalt ein CIPHERTEXT-Stub.
+- Länge über das Pufferende → `RangeError`; `__proto__` in Konstruktor/`fromObject` verändert keinen Prototyp mehr.
+- `protobufjs` `^7.2.4` → `^7.6.6` (Tiefengrenze und `util.makeProp` gibt es erst ab 7.5.6).
+
+### 🧬 Schema-Tausch
+- `WAProto/WAProto.proto` aus WhatsApp Web `2.3000.1056665813` (Onimai ProtoUpdater, 857 Typen). Gegenüber
+  `2.3000.1025995023`: 280 neue Typen, 371 neue Felder, 5 geänderte und 17 entfernte Felder, 39 entfernte/verschobene
+  Typen, 239 neue Enum-Werte — darunter `Message.audioStickerMessage = 134` und `StickerMessage.audioMessage = 26`.
+- Neues Erzeugungsskript `scripts/onimai-proto-generate.cjs` (nicht im npm-Paket): pbjs/pbts mit protobufjs-cli 1.1.3
+  und danach ein Kompatibilitätsblock. Ergebnis byte-gleich zur Handerzeugung.
+- Größe: `index.js` 10,2 → 14,2 MB, `index.d.ts` 2,8 → 3,9 MB; npm-Paket gepackt 1,24 → 1,62 MB (entpackt 14,7 → 20,0 MB).
+  `require('@neelegirly/baileys')`: Median 451–485 → 484–526 ms (je 7 Läufe, gleiche Maschine).
+
+### 🔧 Verträglichkeit (Bruchstellen)
+- `HistorySyncType` liegt jetzt unter `proto.Message.HistorySyncType` (gleiche Werte, neu `MESSAGE_ACCESS_STATUS = 8`,
+  `RECENT_CONVERSATIONS_ON_DEMAND = 9`). `PROCESSABLE_HISTORY_TYPES` nutzt den neuen Pfad. Der alte Pfad
+  `proto.Message.HistorySyncNotification.HistorySyncType` bleibt als Alias, ebenso `proto.Message.PollCreationMessage.PollType`
+  (→ `proto.Message.PollType`) und `proto.Message.BotFeedbackMessage` (→ `proto.BotFeedbackMessage`), alle mit
+  `@deprecated` in den Typen. `proto.HistorySync.HistorySyncType` ist unverändert.
+- **Umfragen:** `pollCreationMessageV5` ist jetzt Feld 111 und direkt eine `PollCreationMessage` (bisher Feld 94,
+  `FutureProofMessage`); neu ist `pollCreationMessageV6 = 119`. `normalizeMessageContent` packte V5 bisher als Hülle aus und
+  lieferte mit dem neuen Schema `undefined` (Umfrage verloren) — behoben. Neu: `getPollCreationMessage(msg)` (V1, V2, V3, V5,
+  V6, V4 über die Hülle) und `POLL_CREATION_KEYS`; `getAggregateVotesInPollMessage` und das Senden (`polltype`-Meta,
+  Stanza-Typ `poll`) nutzen sie. `getContentType` erkennt jedes Feld mit `V<Zahl>` am Ende.
+- Altes V5 auf Feld 94 ist im neuen Schema unbekannt und wird übersprungen (kein Fehler, aber auch kein Inhalt).
+- Entfallen, von `lib/` nicht genutzt: `mediaKeyDomain` (Audio/Document/Image/Sticker/Video/MMSThumbnail) samt
+  `proto.Message.MediaKeyDomain`. Alte Bytes werden übersprungen.
+- **Achtung Karussell:** `InteractiveMessage.CarouselMessage.CarouselCardType` hat neue Bedeutungen (`UNKNOWN = 0`,
+  `HSCROLL_CARDS = 1`, `ALBUM_IMAGE = 2`; bisher `DEFAULT = 0`, `ALBUM = 1`). Kein Alias, `lib/` setzt das Feld nicht.
+- Kein Dekoder wirft wegen fehlender Felder (`REQUIRED` steht im Schema als `optional`); geprüft für alle 633 Nachrichtentypen.
+- Tests `tests/waproto-schema.test.cjs` (10 Fälle) und 4 Härtungsfälle in `tests/proto-roundtrip.test.cjs`.
+
 ## Unveröffentlicht – 👤 fetchStatus ehrlich (Upstream-Issue #2448)
 
 - `USyncStatusProtocol.parser`: ohne gültigen Zeitstempel (`t` fehlt, `0` oder kaputt) fehlt `setAt` jetzt (`undefined`),
