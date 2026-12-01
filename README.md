@@ -209,6 +209,41 @@ Beim QR-Scan werden Markenzeilen ober- und unterhalb des QR-Codes ausgegeben. Ve
 
 ---
 
+## 🛡️ Onimai-Versionswächter & ProtoUpdater (ab `2.3.2`)
+
+WhatsApp nimmt nur aktuelle Web-Client-Versionen an. Ältere werden mit **405** abgewiesen, dann hängt jede Sitzung fest.
+Seit `2.3.2` holt `fetchLatestBaileysVersion()` die Version direkt bei **WhatsApp Web** (`sw.js`) und nimmt nie eine
+ältere als die mitgelieferte:
+
+```js
+const { default: makeWASocket, fetchLatestBaileysVersion } = require('@neelegirly/baileys')
+
+const { version, isLatest, quelle } = await fetchLatestBaileysVersion({ timeout: 10_000 })
+// quelle: 'whatsapp-web' | 'upstream-pin' | 'eingebaut'
+const sock = makeWASocket({ version /* , auth, logger, … */ })
+```
+
+Tipp: Bei `connection.update` mit Statuscode **405** die Version neu holen und neu verbinden.
+`@neelegirly/wa-api` macht das automatisch.
+
+**Onimai ProtoUpdater** (nur im Repository, nicht im npm-Paket):
+
+```bash
+node scripts/onimai-proto-extract.cjs version
+node scripts/onimai-proto-extract.cjs extract --out /tmp/WAProto.proto --vergleich WAProto/WAProto.proto --bericht /tmp/bericht.md
+```
+
+Der Workflow `onimai-protoupdater.yml` prüft täglich und öffnet bei einer neuen WhatsApp-Web-Version einen Pull Request.
+Nichts wird zur Laufzeit ausgetauscht, und veröffentlicht wird nur über `release.yml` per Tag.
+
+## 📝 Release Notes `2.3.2`
+
+- 🛡️ Versionswächter: WhatsApp Web (`sw.js`) und Upstream-Pin parallel, höchste plausible Version, Feld `quelle`.
+- 📦 Mitgelieferte Version `2.3000.1056633114` (statt der abgelaufenen `2.3000.1043857760`).
+- 🧬 Onimai ProtoUpdater: Extraktor, Schema-Prüfung, Vergleichsbericht und täglicher Workflow mit Pull Request.
+- 🎵 Belegt aus WhatsApp Web: Sound-Sticker = `Message.audioStickerMessage` (134) + `StickerMessage.audioMessage` (26).
+  Schema-Tausch folgt in `2.4.0`.
+
 ## 📝 Release Notes `2.3.1`
 
 - **libsignal 1.0.35:** Beim Durchprobieren vieler Sitzungen (z. B. „Bad MAC“ gegen einen Datensatz mit

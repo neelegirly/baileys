@@ -1,0 +1,150 @@
+# 🌸 Onimai ProtoUpdater — prüft täglich die aktuelle WhatsApp-Web-Version und das Protokoll-Schema direkt bei
+# WhatsApp Web (sw.js + Bootstrap-Bundle), nicht nur beim Upstream-Fork (dessen Versions-Pin stand vom 26.07. bis
+# zum Ausfall am 01.12.2026 still). Bei einer neueren Version öffnet er einen Pull Request, der nur
+# lib/Defaults/baileys-version.json anhebt; der Schema-Vergleich steht in der Zusammenfassung des Laufs.
+# Er tauscht nichts zur Laufzeit und veröffentlicht nichts — das bleibt release.yml (Tag vX.Y.Z, Trusted Publishing).
+# Einmalig in den Repo-Einstellungen nötig, damit der Pull Request entstehen kann:
+#   Settings → Actions → General → Workflow permissions → „Allow GitHub Actions to create and approve pull requests“.
+name: Onimai ProtoUpdater
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: onimai-protoupdater
+  cancel-in-progress: false
+
+jobs:
+  pruefen:
+    name: WhatsApp Web prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      neu: ${{ steps.vergleich.outputs.neu }}
+      version: ${{ steps.vergleich.outputs.version }}
+      kurz: ${{ steps.vergleich.outputs.kurz }}
+    steps:
+      - name: Quelle holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node einrichten
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Abhängigkeiten (ohne Lifecycle-Skripte)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Tests des ProtoUpdaters
+        run: node --test tests/onimai-protoupdater.test.cjs
+
+      - name: Schema bei WhatsApp Web holen, prüfen und vergleichen
+        run: |
+          set -euo pipefail
+          node scripts/onimai-proto-extract.cjs extract \
+            --out "$RUNNER_TEMP/WAProto.proto" \
+            --vergleich WAProto/WAProto.proto \
+            --bericht "$RUNNER_TEMP/bericht.md" > "$RUNNER_TEMP/extrakt.json"
+          cat "$RUNNER_TEMP/extrakt.json"
+
+      - name: Versionen vergleichen
+        id: vergleich
+        run: |
+          set -euo pipefail
+          live=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/extrakt.json", "utf8")).version')
+          fork=$(node -p 'require("./lib/Defaults/baileys-version.json").version.join(".")')
+          # Upstream-Pin nur zur Information (fremdes Repository: nur Ziffern/Punkte zulassen)
+          upstream=$(curl -fsS --max-time 20 https://raw.githubusercontent.com/WhiskeySockets/Baileys/master/src/Defaults/baileys-version.json \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).version.join("."))}catch{process.stdout.write("?")}})' || echo '?')
+          [[ "$live" =~ ^2\.3000\.[0-9]{6,12}$ ]] || { echo "unerwartete WhatsApp-Web-Version: $live"; exit 1; }
+          [[ "$fork" =~ ^[0-9]+(\.[0-9]+){2}$ ]] || { echo "unerwartete Fork-Version: $fork"; exit 1; }
+          [[ "$upstream" =~ ^[0-9]+(\.[0-9]+){2}$ ]] || upstream='?'
+          neu=false
+          if node -e 'const [a,b]=process.argv.slice(1).map(v=>v.split(".").map(Number));for(let i=0;i<3;i++){if(a[i]!==b[i])process.exit(a[i]>b[i]?0:1)}process.exit(1)' "$live" "$fork"; then
+            neu=true
+          fi
+          kurz=$(node -e '
+            const t = require("fs").readFileSync(process.env.RUNNER_TEMP + "/bericht.md", "utf8");
+            const z = (n) => (t.match(new RegExp("### " + n + ": (\\d+)")) || [0, "0"])[1];
+            process.stdout.write(`neue Typen ${z("Neue Typen")}, neue Felder ${z("Neue Felder")}, geänderte Felder ${z("Geänderte Felder \\(Typ/Nummer\\)")}, entfernte Felder ${z("Entfernte Felder")}`)')
+          [[ "$kurz" =~ ^[a-zA-ZäöüÄÖÜ0-9\ ,]+$ ]] || kurz='siehe Lauf-Zusammenfassung'
+          {
+            echo "version=$live"
+            echo "neu=$neu"
+            echo "kurz=$kurz"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## 🌸 Onimai ProtoUpdater"
+            echo ""
+            echo "| | Version |"
+            echo "|---|---|"
+            echo "| WhatsApp Web (sw.js) | \`$live\` |"
+            echo "| Fork (lib/Defaults/baileys-version.json) | \`$fork\` |"
+            echo "| Upstream-Pin (WhiskeySockets, nur Info) | \`$upstream\` |"
+            echo ""
+            if [ "$neu" = true ]; then echo "➡️ Neuere WhatsApp-Web-Version — Pull Request wird vorbereitet."; else echo "✅ Fork ist aktuell."; fi
+            echo ""
+            cat "$RUNNER_TEMP/bericht.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  pull-request:
+    name: Pull Request mit neuer Version
+    needs: pruefen
+    if: needs.pruefen.outputs.neu == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ needs.pruefen.outputs.version }}
+      KURZ: ${{ needs.pruefen.outputs.kurz }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Werte prüfen
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^2\.3000\.[0-9]{6,12}$ ]] || { echo "unerwartete Version: $VERSION"; exit 1; }
+          [[ "$KURZ" =~ ^[a-zA-ZäöüÄÖÜ0-9\ ,]+$ ]] || { echo "unerwartete Zusammenfassung"; exit 1; }
+
+      - name: Quelle holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Zweig, Commit und Pull Request
+        run: |
+          set -euo pipefail
+          zweig="onimai-protoupdater/${VERSION}"
+          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "refs/heads/${zweig}" >/dev/null 2>&1; then
+            echo "Zweig ${zweig} gibt es schon — nichts zu tun."
+            exit 0
+          fi
+          rev="${VERSION##*.}"
+          printf '{"version":[2,3000,%s]}\n' "$rev" > lib/Defaults/baileys-version.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$zweig"
+          git add lib/Defaults/baileys-version.json
+          git commit -m "chore(protoupdater): WhatsApp-Web-Version ${VERSION}"
+          gh auth setup-git
+          git push "https://github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${zweig}"
+          {
+            echo "🌸 **Onimai ProtoUpdater** — WhatsApp Web meldet \`${VERSION}\`."
+            echo ""
+            echo "- Ändert nur \`lib/Defaults/baileys-version.json\` (Rückfallwert, wenn sw.js und Upstream nicht erreichbar sind)."
+            echo "- Schema-Vergleich gegen \`WAProto/WAProto.proto\`: ${KURZ}. Vollständiger Bericht in der Zusammenfassung des Laufs ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
+            echo "- Das Schema wird hier bewusst nicht getauscht (Verträglichkeit prüfen, \`WAProto/index.js\` neu erzeugen, testen)."
+            echo "- Veröffentlicht wird erst über \`release.yml\` (Tag \`vX.Y.Z\`)."
+          } > "$RUNNER_TEMP/pr.md"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "${GITHUB_REF_NAME}" --head "$zweig" \
+            --title "chore(protoupdater): WhatsApp-Web-Version ${VERSION}" --body-file "$RUNNER_TEMP/pr.md"

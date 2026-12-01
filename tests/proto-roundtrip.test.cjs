@@ -86,7 +86,12 @@ test('Handshake: clientHello rund, Muell wirft beim Dekodieren nicht still durch
 
 test('ClientPayload traegt die eingestellte WhatsApp-Web-Version (Login und Registrierung)', () => {
 	assert.deepEqual(DEFAULT_CONNECTION_CONFIG.version, baileysVersion.version)
-	assert.deepEqual(baileysVersion.version, [2, 3000, 1043857760], 'bewaehrte Version bleibt, bis eine neue belegt ist')
+	// 01.12.2026: 2.3000.1043857760 lehnt WhatsApp mit 405 ab (alle Sitzungen hingen); 2.3000.1056633114 belegt
+	// (Probe-Handshake + Bot-Sitzungen verbunden). Den Wert pflegt seitdem der Onimai ProtoUpdater per Pull Request,
+	// darum hier keine feste Zahl, sondern: richtige Form und nie wieder die abgelaufene Version.
+	assert.equal(baileysVersion.version.length, 3)
+	assert.deepEqual(baileysVersion.version.slice(0, 2), [2, 3000])
+	assert.ok(Number.isSafeInteger(baileysVersion.version[2]) && baileysVersion.version[2] > 1043857760, 'abgelaufene Version 1043857760 (405) nie wieder mitliefern')
 	const config = { ...DEFAULT_CONNECTION_CONFIG, browser: Browsers.ubuntu('Chrome'), countryCode: 'DE' }
 	const login = proto.ClientPayload.decode(proto.ClientPayload.encode(generateLoginNode('491700000001:3@s.whatsapp.net', config)).finish())
 	assert.deepEqual([login.userAgent.appVersion.primary, login.userAgent.appVersion.secondary, login.userAgent.appVersion.tertiary], baileysVersion.version)

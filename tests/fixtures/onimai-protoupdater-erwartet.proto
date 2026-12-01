@@ -1,0 +1,32 @@
+syntax = "proto3";
+package proto;
+
+/// WhatsApp Version: 2.3000.1000000001
+/// Extrahiert mit dem Onimai ProtoUpdater (scripts/onimai-proto-extract.cjs) — https://onimai.eu
+
+message Huelle {
+    optional Probe probe = 1;
+    map<string, uint32> karte = 2;
+}
+
+message Probe {
+    optional string text = 1;
+    optional FarbeType farbe = 2;
+    optional Teil teil = 3;
+    repeated uint32 zahlen = 4 [packed=true];
+    optional string pflicht = 5; // im WhatsApp-Bundle REQUIRED
+    oneof inhalt {
+        string emoji = 6;
+        bytes bild = 7;
+    }
+    enum FarbeType {
+        ROSA = 0;
+        LAVENDEL = 1;
+        MINT = 2;
+    }
+    message Teil {
+        optional int64 wert = 1;
+        repeated Probe.Teil teile = 2;
+    }
+    
+}

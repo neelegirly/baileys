@@ -65,10 +65,13 @@ export declare const printQRIfNecessaryListener: (ev: BaileysEventEmitter, logge
 export declare const fetchLatestBaileysVersion: (options?: AxiosRequestConfig<{}>) => Promise<{
     version: WAVersion
     isLatest: boolean
+    /** seit 2.3.2: woher die Version stammt */
+    quelle: 'whatsapp-web' | 'upstream-pin' | 'eingebaut'
     error?: undefined
 } | {
     version: WAVersion
     isLatest: boolean
+    quelle: 'whatsapp-web' | 'upstream-pin' | 'eingebaut'
     error: any
 }>
 
@@ -76,7 +79,7 @@ export declare const fetchLatestBaileysVersion: (options?: AxiosRequestConfig<{}
  * A utility that fetches the latest web version of whatsapp.
  * Use to ensure your WA connection is always on the latest version
  */
-export declare const fetchLatestWaWebVersion: (options: AxiosRequestConfig<{}>) => Promise<{
+export declare const fetchLatestWaWebVersion: (options?: AxiosRequestConfig<{}>) => Promise<{
     version: WAVersion
     isLatest: boolean
     error?: undefined

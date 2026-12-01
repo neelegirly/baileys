@@ -1,5 +1,51 @@
 # Changelog
 
+## v2.3.2 – 🌸 Onimai-Versionswächter + Onimai ProtoUpdater (Ausfall „405“ vom 01.12.2026)
+
+**Anlass:** Am 01.12.2026 gegen 01:10 MEZ lehnte WhatsApp alle Anmeldungen mit `Connection Failure (405)` ab
+(„Client veraltet“). Die Bibliothek nahm die Web-Version nur aus dem Versions-Pin von WhiskeySockets/Baileys
+(`master`), und der stand seit dem 26.07.2026 auf `2.3000.1043857760`. Probe-Handshakes mit Wegwerf-Zugangsdaten:
+`1043857760` → 405, `1056616254` (aktuelle WhatsApp-Web-Revision) → angenommen.
+
+### 🛡️ Versionswächter (`lib/Utils/generics.js`)
+- `fetchLatestBaileysVersion()` fragt jetzt **WhatsApp Web selbst** (`client_revision` aus
+  `https://web.whatsapp.com/sw.js`) und den Upstream-Pin **gleichzeitig** und nimmt die höchste plausible Version.
+  Nie älter als die mitgelieferte, unplausible Werte (kaputt, falsche Form, absurd groß) werden verworfen.
+- Ohne Netz bleibt die mitgelieferte Version (`isLatest: false`, `error` gesetzt) — wie bisher.
+- Neues Feld `quelle`: `'whatsapp-web' | 'upstream-pin' | 'eingebaut'`. Form `{ version, isLatest[, error] }` unverändert.
+- `fetchLatestWaWebVersion()`: Browser-Kopfzeilen, Text-Antwort, eigene Kopfzeilen/Zeitgrenze bleiben erhalten,
+  Argument optional.
+- **Zeitgrenze = Gesamtfrist:** axios' `timeout` ist in Node nur eine Leerlaufgrenze; ein Server, der langsam
+  tröpfelt, hielt den Abruf unbegrenzt offen (und damit jeden Sitzungsstart in `@neelegirly/wa-api`). Eine positive
+  `timeout` bricht jetzt beide Abrufe nach genau dieser Zeit ab (`signal` + Frist), danach gilt die mitgelieferte
+  Version. Ein eigenes `signal` wird weiter beachtet; ohne `timeout` bleibt alles wie bisher.
+- `lib/Defaults/baileys-version.json` → `2.3000.1056633114` (WhatsApp Web am 01.12.2026).
+
+### 🧬 Onimai ProtoUpdater (`scripts/onimai-proto-extract.cjs`, nicht im npm-Paket)
+- Holt die aktuelle WhatsApp-Web-Version und baut `WAProto.proto` direkt aus dem Bootstrap-Bundle von WhatsApp Web.
+  Grundlage ist `proto-extract` aus WhiskeySockets/Baileys (MIT), erweitert um nur-`https://*.whatsapp.com|net`,
+  Zeit-/Größengrenzen, einen eigenen AST-Läufer (auf dem echten Bundle byte-gleich zu acorn-walk 8) und eine
+  proto3-Korrektur (`REQUIRED` → `optional` + Vermerk; sonst wäre die Datei ungültig).
+- Prüft jedes Ergebnis (Pflichttypen, ≥ 90 % der bisherigen obersten Typen, Rundreise `proto.Message`) und schreibt
+  einen Vergleichsbericht (neue/geänderte/entfernte Typen, Felder, Enum-Werte).
+- Neuer Workflow `.github/workflows/onimai-protoupdater.yml` (täglich): vergleicht mit WhatsApp Web statt nur mit
+  dem Upstream-Fork und öffnet bei neuer Version einen Pull Request mit `baileys-version.json` und dem Bericht.
+  **Kein** Austausch zur Laufzeit, **kein** automatisches Veröffentlichen — das bleibt `release.yml` per Tag.
+  Ersetzt `waproto-monitor.yml`, der nur mit dem Upstream-Fork verglich (der selbst veraltet war).
+- Erster Lauf (01.12.2026, `2.3000.1056633114`): 857 Typen; gegenüber dem mitgelieferten Schema
+  (`2.3000.1025995023`) 280 neue Typen und 371 neue Felder, darunter **Sound-Sticker** (`Message.audioStickerMessage = 134`
+  als FutureProofMessage, `StickerMessage.audioMessage = 26` im oneof `audio`). Das Schema selbst wird in 2.3.2
+  **nicht** getauscht: 5 geänderte Felder (u. a. `pollCreationMessageV5` 94 → 111) und verschobene Enums brauchen
+  eine eigene Verträglichkeitsprüfung → 2.4.0.
+
+### ✅ Tests
+- `tests/onimai-protoupdater.test.cjs` (18 Fälle, ohne Netz nach außen): Versionswahl in allen Lagen, Kopfzeilen/Zeitgrenze,
+  Gesamtfrist (hängender Adapter, tröpfelnder Server auf 127.0.0.1, eigenes Signal),
+  Adressprüfung, Baumläufer, Mini-Bundle → erwartetes Schema, Schema-Prüfung und -Vergleich.
+- `acorn` als devDependency (8.19.0, war schon im Lockfile); der Laufzeit-Code braucht es nicht.
+
+PATCH: Fehlerbehebung, öffentliche API unverändert (nur zusätzliches Feld `quelle`).
+
 ## v2.3.1 – libsignal 1.0.35 — Event-Loop-Freigabe beim Durchprobieren vieler Sitzungen
 
 - Abhängigkeit `@neelegirly/libsignal` exakt auf `1.0.35` angehoben (in `dependencies` und `overrides`).
