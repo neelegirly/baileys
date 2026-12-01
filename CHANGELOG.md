@@ -1,5 +1,17 @@
 # Changelog
 
+## Unveröffentlicht – 👤 fetchStatus ehrlich (Upstream-Issue #2448)
+
+- `USyncStatusProtocol.parser`: ohne gültigen Zeitstempel (`t` fehlt, `0` oder kaputt) fehlt `setAt` jetzt (`undefined`),
+  statt 01.01.1970 zu melden.
+- Ein Fehlerknoten bei EINEM Nutzer bricht `fetchStatus(...jids)` nicht mehr für alle ab: dieser Nutzer bekommt
+  `state: 'error'` mit `code` und `error`, die anderen ihr Ergebnis.
+- Neues Feld `state`: `'available'` (Text vorhanden, Emojis/Zeilenumbrüche bleiben) · `'not_authorized'` (Code 401, `status`
+  bleibt `''` wie bisher) · `'not_returned'` (kein Text, ohne Begründung — ausdrücklich NICHT „leer gesetzt“) · `'error'`.
+  Dazu `code`, wenn WhatsApp einen Statuscode sendet.
+- Verträglich: `status` hat dieselben Werte wie bisher; geprüft, dass Onimai und DarkBot `setAt` aus `fetchStatus` nicht lesen.
+- Tests `tests/usync-status.test.cjs` (6 Fälle, gegen den alten Parser alle rot).
+
 ## v2.3.2 – 🌸 Onimai-Versionswächter + Onimai ProtoUpdater (Ausfall „405“ vom 01.12.2026)
 
 **Anlass:** Am 01.12.2026 gegen 01:10 MEZ lehnte WhatsApp alle Anmeldungen mit `Connection Failure (405)` ab
