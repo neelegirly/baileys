@@ -54,6 +54,25 @@
 - Unbekannte Felder (alle Wire-Typen, auf jeder Ebene) und eine Hülle ohne bekannten Inhalt brechen nichts ab.
 - Tests `tests/sound-sticker.test.cjs` mit einem von Hand gebauten Testvektor (125 Byte, keine echten Schlüssel).
 
+### 🎵 Sound-Sticker senden
+- `sendMessage(jid, { sticker, audio, emojis?, seconds?, waveform? })` sendet EINE `audioStickerMessage` mit
+  `stickerMessage.audioMessage` (bisher wurde bei `{ sticker, audio }` still nur der Sticker gesendet). Sticker und Ton
+  werden einzeln normal verschlüsselt und hochgeladen (`/mms/image` bzw. `/mms/audio`, HKDF „Image“/„Audio“).
+- Belegt aus echten Proben (Upstream-Issue #2932): Ton immer `audio/ogg; codecs=opus` mit `ptt: false` (mit nur
+  `audio/ogg` bleibt er stumm), Wellenform 64 Werte (Feld 19). Ton, der kein Ogg/Opus ist, wird mit 400 abgelehnt.
+  Über etwa 1 000 000 Byte gibt es nur eine Warnung (Grenze unbestätigt). Auf dem Draht ist er ein Sticker
+  (`mediatype='sticker'`, weil `normalizeMessageContent` die Hülle auspackt).
+- Neu exportiert: `AUDIO_STICKER_MIMETYPE`, `AUDIO_STICKER_SIZE_HINT`, `isOggOpus`, `buildAudioStickerMessage`
+  (baut die Nachricht aus fertigen Teilen) und `prepareAudioStickerMessage`. Typen: eigener Fall in `AnyMediaMessageContent`.
+- **Behoben (alle Medien):** `encryptedStream` gab zurück, bevor die verschlüsselte Datei und die Originaldatei
+  fertig geschrieben waren. Upload, Dauer und Wellenform konnten so eine halbe Datei lesen; der neue Sendetest war ohne
+  die Korrektur 3/3 rot.
+- **Behoben:** Die Wellenform einer Sprachnachricht fehlte, wenn `seconds` mitgegeben wurde (die Originaldatei wurde dann
+  nicht gespeichert).
+- Abnahme mit echtem WhatsApp (nicht in den Tests): `scripts/onimai-abnahme-soundsticker.cjs` (protokolliert nur die
+  Struktur, ohne Schlüssel, Hashes, Links und volle Nummern) und die Anleitung `docs/onimai-abnahme-sound-sticker.md`
+  mit Ergebnistabelle für iPhone, Android, Web und Desktop. Beides nicht im npm-Paket.
+
 ## Unveröffentlicht – 👤 fetchStatus ehrlich (Upstream-Issue #2448)
 
 - `USyncStatusProtocol.parser`: ohne gültigen Zeitstempel (`t` fehlt, `0` oder kaputt) fehlt `setAt` jetzt (`undefined`),

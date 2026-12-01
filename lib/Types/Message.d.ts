@@ -241,6 +241,22 @@ export type AnyMediaMessageContent = (({
     sticker: WAMediaUpload
     isAnimated?: boolean
 } & WithDimensions) | ({
+    /** Sound-Sticker: das Bild (WebP) */
+    sticker: WAMediaUpload
+    /** Sound-Sticker: der Ton, Ogg/Opus — wird immer als 'audio/ogg; codecs=opus' mit ptt: false gesendet */
+    audio: WAMediaUpload
+    /** Dauer des Tons in Sekunden (sonst aus der Datei bestimmt) */
+    seconds?: number
+    /** Wellenform, 64 Werte 0–100 (sonst aus der Datei bestimmt, braucht audio-decode) */
+    waveform?: Uint8Array
+    /** Emojis des Stickers */
+    emojis?: string
+    isAnimated?: boolean
+    isAvatar?: boolean
+    isAiSticker?: boolean
+    isLottie?: boolean
+    accessibilityLabel?: string
+} & Mentionable & Contextable & WithDimensions) | ({
     document: WAMediaUpload
     mimetype: string
     fileName?: string

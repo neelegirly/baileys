@@ -1,7 +1,7 @@
 import { ILogger } from './logger'
 import { type Transform } from 'stream'
 import { proto } from '../../WAProto'
-import { AnyMediaMessageContent, AnyMessageContent, MediaGenerationOptions, MessageContentGenerationOptions, MessageGenerationOptions, MessageGenerationOptionsFromContent, MessageUserReceipt, WAMessage, WAMessageContent, WAProto } from '../Types'
+import { AnyMediaMessageContent, AnyMessageContent, MediaGenerationOptions, MessageContentGenerationOptions, MessageGenerationOptions, MessageGenerationOptionsFromContent, MessageUserReceipt, WAMediaUpload, WAMessage, WAMessageContent, WAProto } from '../Types'
 import { MediaDownloadOptions } from './messages-media'
 
 /**
@@ -55,6 +55,21 @@ export interface StickerAudioParts {
  * Sticker- und Audio-Teil eines Sound-Stickers (audioStickerMessage = 134 → stickerMessage.audioMessage = 26),
  * ohne etwas herunterzuladen. Auch verpackt (ephemeral, viewOnce …). undefined, wenn kein Sticker darin ist.
  */
+/** Mimetype des Tons in einem Sound-Sticker (belegt: mit nur 'audio/ogg' bleibt er stumm). */
+export declare const AUDIO_STICKER_MIMETYPE: 'audio/ogg; codecs=opus'
+/** Größenangabe für den Ton eines Sound-Stickers (etwa 1 000 000 B, unbestätigt) — nur Warnung. */
+export declare const AUDIO_STICKER_SIZE_HINT: number
+/** true, wenn der Puffer wie Ogg/Opus beginnt. */
+export declare const isOggOpus: (buffer: unknown) => boolean
+/** Baut audioStickerMessage → stickerMessage → audioMessage aus fertigen (hochgeladenen) Teilen. */
+export declare const buildAudioStickerMessage: (parts: {
+    stickerMessage: proto.Message.IStickerMessage
+    audioMessage: proto.Message.IAudioMessage
+    emojis?: string
+    contextInfo?: proto.IContextInfo
+}) => proto.Message
+/** Sticker und Ton einzeln verschlüsseln und hochladen, dann als EINE Sound-Sticker-Nachricht bauen. */
+export declare const prepareAudioStickerMessage: (message: { sticker: WAMediaUpload, audio: WAMediaUpload, seconds?: number, waveform?: Uint8Array, emojis?: string, mentions?: string[], contextInfo?: proto.IContextInfo, [key: string]: unknown }, options: MediaGenerationOptions) => Promise<proto.Message>
 export declare const extractStickerAudio: (message: WAMessageContent | WAMessage | null | undefined) => StickerAudioParts | undefined
 
 /**

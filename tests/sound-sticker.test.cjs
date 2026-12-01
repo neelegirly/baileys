@@ -122,3 +122,131 @@ test('Ausweichform: audioMessage neben dem Sticker in der Hülle wird ebenfalls 
 	const beide = extractStickerAudio({ audioStickerMessage: { message: { stickerMessage: { audioMessage: { seconds: 5 } }, audioMessage: { seconds: 2 } } } })
 	assert.equal(beide.audio.seconds, 5)
 })
+
+// ---- Senden ---------------------------------------------------------------------------------------------------
+const crypto = require('node:crypto')
+const fs = require('node:fs')
+const { generateWAMessageContent, buildAudioStickerMessage, isOggOpus, AUDIO_STICKER_MIMETYPE, getMediaKeys } = require('../lib')
+const os = require('node:os')
+const path = require('node:path')
+// encryptedStream schreibt nach <cwd>/tmp — die Sendetests laufen darum in einem eigenen, danach gelöschten Ordner
+const ARBEIT = fs.mkdtempSync(path.join(os.tmpdir(), 'soundsticker-'))
+const VORHER = process.cwd()
+process.chdir(ARBEIT)
+test.after(() => { process.chdir(VORHER); fs.rmSync(ARBEIT, { recursive: true, force: true }) })
+
+// feste Testdaten: Ogg-Seite mit OpusHead (47 B) und ein WebP-Kopf — nur Kopf-Bytes, kein echtes Medium
+const OGG_OPUS = Buffer.concat([
+	Buffer.from('OggS', 'latin1'), Buffer.from([0, 2]), Buffer.alloc(8), Buffer.from([1, 0, 0, 0]), Buffer.alloc(4), Buffer.alloc(4),
+	Buffer.from([1, 19]), Buffer.from('OpusHead', 'latin1'), Buffer.from([1, 1, 0x38, 0x01, 0x80, 0xbb, 0, 0, 0, 0, 0])
+])
+const WEBP = Buffer.concat([Buffer.from('RIFF', 'latin1'), Buffer.from([30, 0, 0, 0]), Buffer.from('WEBPVP8L', 'latin1'), Buffer.from([18, 0, 0, 0, 0x2f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])])
+
+const entschluesseln = async (enc, mediaKey, typ) => {
+	const { cipherKey, iv, macKey } = await getMediaKeys(mediaKey, typ)
+	const daten = enc.subarray(0, enc.length - 10)
+	const mac = crypto.createHmac('sha256', macKey).update(Buffer.concat([iv, daten])).digest().subarray(0, 10)
+	assert.deepEqual(enc.subarray(enc.length - 10), mac, `${typ}: MAC stimmt`)
+	const d = crypto.createDecipheriv('aes-256-cbc', cipherKey, iv)
+	return Buffer.concat([d.update(daten), d.final()])
+}
+
+const ladeHoch = (log) => async (encFilePath, opts) => {
+	const enc = fs.readFileSync(encFilePath)
+	log.push({ mediaType: opts.mediaType, enc })
+	return { mediaUrl: `https://mmg.whatsapp.net/test/${opts.mediaType}`, directPath: `/v/t62/${opts.mediaType}` }
+}
+
+test('isOggOpus erkennt Ogg/Opus und lehnt anderes ab', () => {
+	assert.equal(OGG_OPUS.length, 47)
+	assert.equal(isOggOpus(OGG_OPUS), true)
+	assert.equal(isOggOpus(WEBP), false)
+	assert.equal(isOggOpus(Buffer.concat([Buffer.from('OggS', 'latin1'), Buffer.alloc(60)])), false, 'Ogg, aber nicht Opus (z. B. Vorbis)')
+	assert.equal(isOggOpus('OggS'), false)
+})
+
+test('buildAudioStickerMessage: feste Teile ergeben genau den Testvektor (Mimetype und ptt erzwungen)', () => {
+	const m = buildAudioStickerMessage({
+		stickerMessage: { mimetype: 'image/webp' },
+		audioMessage: { mimetype: 'audio/ogg', seconds: 3, ptt: true, waveform: WAVEFORM },
+		emojis: '🔊'
+	})
+	assert.equal(AUDIO_STICKER_MIMETYPE, 'audio/ogg; codecs=opus')
+	assert.deepEqual(Buffer.from(proto.Message.encode(m).finish()), SOUND_STICKER)
+	assert.throws(() => buildAudioStickerMessage({ stickerMessage: {} }), /audioMessage/)
+})
+
+test('Senden: { sticker, audio } wird EINE audioStickerMessage, beide Teile normal verschlüsselt hochgeladen', async () => {
+	const log = []
+	const m = await generateWAMessageContent({
+		sticker: WEBP, audio: OGG_OPUS, seconds: 3, waveform: WAVEFORM, emojis: '🔊',
+		mentions: ['491700000001@s.whatsapp.net']
+	}, { upload: ladeHoch(log) })
+	assert.deepEqual(Object.keys(m).filter(k => m[k] != null), ['audioStickerMessage'], 'keine getrennte Sprachnachricht')
+	const st = m.audioStickerMessage.message.stickerMessage
+	const au = st.audioMessage
+	assert.deepEqual(log.map(l => l.mediaType).sort(), ['audio', 'sticker'])
+	assert.equal(st.mimetype, 'image/webp')
+	assert.equal(st.url, 'https://mmg.whatsapp.net/test/sticker')
+	assert.equal(st.emojis, '🔊')
+	assert.deepEqual(st.contextInfo.mentionedJid, ['491700000001@s.whatsapp.net'])
+	assert.equal(au.mimetype, 'audio/ogg; codecs=opus')
+	assert.equal(au.ptt, false)
+	assert.equal(au.seconds, 3)
+	assert.equal(au.waveform.length, 64)
+	assert.equal(au.directPath, '/v/t62/audio')
+	assert.equal(au.mediaKey.length, 32)
+	assert.equal(Number(au.fileLength), OGG_OPUS.length)
+	assert.deepEqual(Buffer.from(au.fileSha256), crypto.createHash('sha256').update(OGG_OPUS).digest())
+	// Ton und Bild lassen sich mit den Schlüsseln aus der Nachricht wieder entschlüsseln (HKDF „Audio“ / „Image“)
+	const enc = Object.fromEntries(log.map(l => [l.mediaType, l.enc]))
+	assert.deepEqual(Buffer.from(au.fileEncSha256), crypto.createHash('sha256').update(enc.audio).digest())
+	assert.deepEqual(await entschluesseln(enc.audio, au.mediaKey, 'audio'), OGG_OPUS)
+	assert.deepEqual(await entschluesseln(enc.sticker, st.mediaKey, 'sticker'), WEBP)
+	// Rundreise und Empfangsseite: normalisiert ein Sticker (Stanza mediatype 'sticker'), Ton über extractStickerAudio
+	const back = proto.Message.decode(proto.Message.encode(m).finish())
+	assert.deepEqual([...proto.Message.encode(m).finish().subarray(0, 2)], [0xb2, 0x08], 'Feld 134')
+	assert.equal(getContentType(normalizeMessageContent(back)), 'stickerMessage')
+	const teile = extractStickerAudio(back)
+	assert.equal(teile.isAudioSticker, true)
+	assert.equal(teile.audio.mimetype, 'audio/ogg; codecs=opus')
+})
+
+test('Senden: falsches Tonformat wird abgelehnt, fehlende Wellenform nur gewarnt, Sticker allein bleibt Sticker', async () => {
+	await assert.rejects(generateWAMessageContent({ sticker: WEBP, audio: Buffer.from('ID3\x03\x00 kein ogg') }, { upload: ladeHoch([]) }), (e) => e.output.statusCode === 400 && /Ogg\/Opus/.test(e.message))
+	const warnungen = []
+	const logger = { warn: (...a) => warnungen.push(a.map(String).join(' ')), debug: () => {}, info: () => {}, error: () => {}, trace: () => {}, child: () => logger }
+	const ohne = await generateWAMessageContent({ sticker: WEBP, audio: OGG_OPUS, seconds: 1 }, { upload: ladeHoch([]), logger })
+	assert.equal(ohne.audioStickerMessage.message.stickerMessage.audioMessage.seconds, 1)
+	assert.ok(warnungen.some(w => /Wellenform/.test(w)), 'Warnung ohne Wellenform')
+	const log = []
+	const nur = await generateWAMessageContent({ sticker: WEBP }, { upload: ladeHoch(log) })
+	assert.ok(nur.stickerMessage)
+	assert.equal(nur.audioStickerMessage, null)
+	assert.deepEqual(log.map(l => l.mediaType), ['sticker'])
+})
+
+test('Abnahme-Skript: Protokoll zeigt die Struktur, aber keine Schlüssel, Hashes, Pfade oder vollen Nummern', () => {
+	const { struktur, eintrag, stickerPfad } = require('../scripts/onimai-abnahme-soundsticker.cjs')
+	const geheim = Buffer.from('6b6579206b6579206b6579206b6579206b6579206b6579206b6579206b657921', 'hex')
+	const wm = {
+		key: { remoteJid: '491701234567@s.whatsapp.net', fromMe: false, id: 'ABN1' },
+		message: { ephemeralMessage: { message: { audioStickerMessage: { message: { stickerMessage: {
+			mimetype: 'image/webp', mediaKey: geheim, fileSha256: geheim, directPath: '/v/t62.15575-24/geheim', url: 'https://mmg.whatsapp.net/geheim',
+			audioMessage: { mimetype: 'audio/ogg; codecs=opus', ptt: false, seconds: 3, waveform: WAVEFORM, mediaKey: geheim, fileEncSha256: geheim, fileLength: 4200 },
+			contextInfo: { mentionedJid: ['491709876543@s.whatsapp.net'] }
+		} } } } } }
+	}
+	const e = eintrag('empfangen', wm, extractStickerAudio)
+	const text = JSON.stringify(e)
+	assert.equal(e.stickerPfad, 'ephemeralMessage.message.audioStickerMessage.message.stickerMessage')
+	assert.deepEqual([e.soundSticker, e.tonImSticker, e.ton.mimetype, e.ton.ptt, e.ton.seconds, e.ton.waveformBytes, e.ton.fileLength], [true, true, 'audio/ogg; codecs=opus', false, 3, 64, 4200])
+	assert.equal(e.chat, '49…67@s.whatsapp.net')
+	for (const verboten of [geheim.toString('hex'), geheim.toString('base64'), 'geheim', '491701234567', '491709876543']) {
+		assert.equal(text.includes(verboten), false, `Protokoll enthält ${verboten}`)
+	}
+	assert.equal(e.struktur.ephemeralMessage.message.audioStickerMessage.message.stickerMessage.mediaKey, '<bytes:32>')
+	assert.equal(e.struktur.ephemeralMessage.message.audioStickerMessage.message.stickerMessage.url, '<gesetzt>')
+	assert.equal(struktur(proto.Message.decode(SOUND_STICKER)).audioStickerMessage.message.stickerMessage.audioMessage.waveform, '<bytes:64>')
+	assert.equal(stickerPfad({ conversation: 'x' }), undefined)
+})

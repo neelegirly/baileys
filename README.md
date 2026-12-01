@@ -236,6 +236,62 @@ node scripts/onimai-proto-extract.cjs extract --out /tmp/WAProto.proto --verglei
 Der Workflow `onimai-protoupdater.yml` prüft täglich und öffnet bei einer neuen WhatsApp-Web-Version einen Pull Request.
 Nichts wird zur Laufzeit ausgetauscht, und veröffentlicht wird nur über `release.yml` per Tag.
 
+Nach einem Schema-Tausch werden `WAProto/index.js` und `index.d.ts` so neu erzeugt (protobufjs-cli 1.1.3, danach die
+Onimai-Kompatibilitäts-Aliase für verschobene Pfade):
+
+```bash
+node scripts/onimai-proto-generate.cjs            # lädt protobufjs-cli@1.1.3 über npx
+node scripts/onimai-proto-generate.cjs kompat     # nur den Kompatibilitätsblock erneuern
+```
+
+---
+
+## 🎵 Sound-Sticker (ab `2.4.0`)
+
+Ein Sound-Sticker ist **eine** Nachricht: ein Sticker (WebP) mit eingebettetem Ton (Ogg/Opus), nicht Sticker plus
+Sprachnachricht. Im Schema heißt das `audioStickerMessage` (Feld 134) mit `stickerMessage.audioMessage` (Feld 26).
+
+**Senden** — einfach `sticker` und `audio` zusammen angeben:
+
+```js
+const fs = require('fs')
+
+await sock.sendMessage(jid, {
+    sticker: fs.readFileSync('./sticker.webp'),   // WebP, am besten 512 × 512
+    audio: fs.readFileSync('./ton.ogg'),          // muss Ogg/Opus sein
+    emojis: '🔊'                                   // optional; seconds und waveform werden sonst aus der Datei bestimmt
+})
+```
+
+- Der Ton geht immer als `audio/ogg; codecs=opus` mit `ptt: false` raus. Mit nur `audio/ogg` bleibt der Sticker laut
+  echten Proben (Upstream-Issue #2932) stumm. Anderes als Ogg/Opus wird mit Fehler 400 abgelehnt.
+- Die Wellenform (64 Werte) braucht das optionale Paket `audio-decode`. Fehlt es, wird der Sticker ohne Wellenform
+  gesendet (mit Warnung im Log).
+- Über etwa 1 000 000 Byte Ton gibt es eine Warnung; die Grenze ist noch unbestätigt.
+- Sticker-Pakete mit Ton gehen über WhatsApp Web nicht.
+- Bisher wurde bei `{ sticker, audio }` still nur der Sticker gesendet. Ab 2.4.0 wird daraus ein Sound-Sticker.
+
+**Empfangen** — `normalizeMessageContent` packt die Hülle aus, ein Sound-Sticker ist danach ein `stickerMessage`.
+Bestehende Sticker-Verarbeitung funktioniert also weiter. Den Ton holst du dir mit `extractStickerAudio`:
+
+```js
+const { extractStickerAudio, downloadContentFromMessage, downloadMediaMessage } = require('@neelegirly/baileys')
+
+sock.ev.on('messages.upsert', async ({ messages }) => {
+    for (const msg of messages) {
+        const teile = extractStickerAudio(msg)          // ohne Download
+        if (!teile?.isAudioSticker) continue
+        const bild = await downloadMediaMessage(msg, 'buffer', {})   // das Sticker-Bild wie bei jedem Sticker
+        const ton = []
+        for await (const chunk of await downloadContentFromMessage(teile.audio, 'audio')) ton.push(chunk)
+        console.log('Sound-Sticker', teile.audio.seconds, 's', Buffer.concat(ton).length, 'Byte Ton', bild.length, 'Byte Bild')
+    }
+})
+```
+
+Ob ein echter Sound-Sticker genau in dieser Form ankommt und auf allen Geräten mit Ton erscheint, prüft die Abnahme in
+`docs/onimai-abnahme-sound-sticker.md` (nur im Repository).
+
 ## 📝 Release Notes `2.3.2`
 
 - 🛡️ Versionswächter: WhatsApp Web (`sw.js`) und Upstream-Pin parallel, höchste plausible Version, Feld `quelle`.
