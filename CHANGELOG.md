@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.4.1 – 🖼️ Beschreibung: neue Bilder, aktuelle Badges
+
+PATCH, nur README: neue Kopfbilder (ohne Metadaten, im Repository unter `docs/bilder/`, nicht im npm-Paket),
+Badges für wa-api/libsignal lesen die Version live von npm, WhatsApp-Web-Badge auf `2.3000.1056665813`,
+Installationsbefehle und Companion-Stack auf `2.4.1`. Kein Code geändert.
+
 ## v2.4.0 – 🎵 WAProto auf WhatsApp Web 2.3000.1056665813: Sound-Sticker, Umfrage V5/V6, Dekoder-Härtung
 
 MINOR: neue Nachrichtentypen (Sound-Sticker, Umfrage V6, 280 neue Schema-Typen) und neue Hilfsfunktionen. Verträglich:

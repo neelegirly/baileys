@@ -6,18 +6,20 @@
 ### *QR Branding · Self-Healing WA-Web-Version · Wrapper-Aware Update Notify · LID · Smart Queue*
 
 [![npm](https://img.shields.io/npm/v/%40neelegirly%2Fbaileys?style=for-the-badge&color=ff69b4&logo=npm)](https://www.npmjs.com/package/@neelegirly/baileys)
-[![wa-api](https://img.shields.io/badge/wa--api-1.8.13-c77dff?style=for-the-badge)](https://www.npmjs.com/package/@neelegirly/wa-api)
-[![libsignal](https://img.shields.io/badge/libsignal-1.0.35-f4a261?style=for-the-badge)](https://www.npmjs.com/package/@neelegirly/libsignal)
-[![WA-Web](https://img.shields.io/badge/WhatsApp--Web-2.3000.1043857760-25D366?style=for-the-badge&logo=whatsapp)](https://web.whatsapp.com)
+[![wa-api](https://img.shields.io/npm/v/%40neelegirly%2Fwa-api?style=for-the-badge&color=c77dff&label=wa-api)](https://www.npmjs.com/package/@neelegirly/wa-api)
+[![libsignal](https://img.shields.io/npm/v/%40neelegirly%2Flibsignal?style=for-the-badge&color=f4a261&label=libsignal)](https://www.npmjs.com/package/@neelegirly/libsignal)
+[![WA-Web](https://img.shields.io/badge/WhatsApp--Web-2.3000.1056665813-25D366?style=for-the-badge&logo=whatsapp)](https://web.whatsapp.com)
 [![Node](https://img.shields.io/badge/Node-16+-4caf50?style=for-the-badge&logo=node.js)](https://nodejs.org)
 
 <p align="center">
-  <img src="https://files.catbox.moe/5bqumy.jpeg" width="780" alt="@neelegirly/baileys Hero" />
+  <img src="https://raw.githubusercontent.com/neelegirly/baileys/main/docs/bilder/neele-1.jpg" width="250" alt="Neele · @neelegirly/baileys" />
+  <img src="https://raw.githubusercontent.com/neelegirly/baileys/main/docs/bilder/neele-2.jpg" width="250" alt="Neele · @neelegirly/baileys" />
+  <img src="https://raw.githubusercontent.com/neelegirly/baileys/main/docs/bilder/neele-3.jpg" width="250" alt="Neele · @neelegirly/baileys" />
 </p>
 
-<p align="center"><sub>2026 Glow-Up Edition · self-healing QR/Pairing · Companion-Stack auf <strong>2.4.0 / 1.8.14 / 1.0.35</strong></sub></p>
+<p align="center"><sub>2026 Glow-Up Edition · self-healing QR/Pairing · Companion-Stack auf <strong>2.4.1 / 1.9.x / 1.0.35</strong></sub></p>
 
-[**Installation**](#-installation) · [**Quickstart**](#-quickstart) · [**Was ist dieser Fork?**](#-was-ist-dieser-fork) · [**Versionsschema**](#-versionsschema) · [**Message-ID**](#-message-id-anpassung-neele) · [**Sound-Sticker**](#-sound-sticker-ab-240) · [**Release Notes**](#-release-notes-240)
+[**Installation**](#-installation) · [**Quickstart**](#-quickstart) · [**Was ist dieser Fork?**](#-was-ist-dieser-fork) · [**Versionsschema**](#-versionsschema) · [**Message-ID**](#-message-id-anpassung-neele) · [**Sound-Sticker**](#-sound-sticker-ab-240) · [**Release Notes**](#-release-notes-241)
 
 </div>
 
@@ -26,7 +28,7 @@
 > ### ⚠️ Das hier ist **NICHT** `WhiskeySockets/Baileys`
 >
 > `@neelegirly/baileys` ist ein **eigenständiger Fork**, gepflegt von **Neele Girl**.
-> Eigene Versionszählung (`2.2.x`, **nicht** `6.7.x` / `7.x`), eigene Anpassungen:
+> Eigene Versionszählung (`2.x`, **nicht** `6.7.x` / `7.x`), eigene Anpassungen:
 > **Multi-Buttons** (`interactiveMessage` / `carouselMessage` / `nativeFlow`),
 > **QR-/Pairing-Stabilität**, self-healing WA-Web-Version, eigene Message-ID-Signatur,
 > `Store`-Layer und Mongo-/Single-File-Auth-States.
@@ -102,11 +104,11 @@ generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
 ## 🚀 Installation
 
 ```bash
-npm install @neelegirly/baileys@2.3.1 @neelegirly/libsignal@1.0.35 --save-exact
+npm install @neelegirly/baileys@2.4.1 @neelegirly/libsignal@1.0.35 --save-exact
 ```
 
 ```bash
-yarn add @neelegirly/baileys@2.3.1 @neelegirly/libsignal@1.0.35 --exact
+yarn add @neelegirly/baileys@2.4.1 @neelegirly/libsignal@1.0.35 --exact
 ```
 
 ### Optionale Pakete (ab 2.3.0)
@@ -125,7 +127,7 @@ Diese Pakete werden **nicht mehr automatisch** mitinstalliert. Wer die Funktion 
 npm install audio-decode@2 cache-manager@4 --save-exact   # nur bei Bedarf
 ```
 
-> Für den kompletten Stack passt dazu `@neelegirly/wa-api@1.8.13`.
+> Für den kompletten Stack passt dazu `@neelegirly/wa-api` ab `1.9.4` (bringt die 2.4er-Reihe mit; `1.9.3` pinnt noch `2.3.2`).
 
 ### Update eines bestehenden Setups
 
@@ -188,9 +190,9 @@ start().catch(console.error)
 
 | Paket | Version | Rolle |
 |------|---------|-------|
-| `@neelegirly/baileys` | `2.3.1` | Socket, Events, Messaging |
+| `@neelegirly/baileys` | `2.4.1` | Socket, Events, Messaging |
 | `@neelegirly/libsignal` | `1.0.35` | Signal-Protokoll-Komponente |
-| `@neelegirly/wa-api` | `1.8.13` | Lifecycle-, Session- und Update-Wrapper |
+| `@neelegirly/wa-api` | `1.9.4` (folgt) | Lifecycle-, Session- und Update-Wrapper |
 
 ---
 
@@ -291,6 +293,11 @@ sock.ev.on('messages.upsert', async ({ messages }) => {
 
 Ob ein echter Sound-Sticker genau in dieser Form ankommt und auf allen Geräten mit Ton erscheint, prüft die Abnahme in
 `docs/onimai-abnahme-sound-sticker.md` (nur im Repository).
+
+## 📝 Release Notes `2.4.1`
+
+- 🖼️ Nur Beschreibung: neue Bilder im Kopf, Badges zeigen die aktuellen npm-Versionen und WhatsApp Web `2.3000.1056665813`,
+  Installationsbefehle und Companion-Stack auf `2.4.1`. Kein Code geändert.
 
 ## 📝 Release Notes `2.4.0`
 
