@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.4.2 – 🖼️ Beschreibung: ein Bild je Paket, Übersicht „Neu in 2.4“
+
+PATCH, nur README: ein Kopfbild statt drei (die beiden anderen stehen jetzt in den READMEs von
+`@neelegirly/libsignal` und `@neelegirly/wa-api`), neue Übersicht „Neu in 2.4“, Links zu den Schwesterpaketen,
+Installationsbefehle auf `2.4.2`. Kein Code geändert.
+
 ## v2.4.1 – 🖼️ Beschreibung: neue Bilder, aktuelle Badges
 
 PATCH, nur README: neue Kopfbilder (ohne Metadaten, im Repository unter `docs/bilder/`, nicht im npm-Paket),

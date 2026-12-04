@@ -12,14 +12,12 @@
 [![Node](https://img.shields.io/badge/Node-16+-4caf50?style=for-the-badge&logo=node.js)](https://nodejs.org)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/neelegirly/baileys/main/docs/bilder/neele-1.jpg" width="250" alt="Neele · @neelegirly/baileys" />
-  <img src="https://raw.githubusercontent.com/neelegirly/baileys/main/docs/bilder/neele-2.jpg" width="250" alt="Neele · @neelegirly/baileys" />
-  <img src="https://raw.githubusercontent.com/neelegirly/baileys/main/docs/bilder/neele-3.jpg" width="250" alt="Neele · @neelegirly/baileys" />
+  <img src="https://raw.githubusercontent.com/neelegirly/baileys/main/docs/bilder/neele-1.jpg" width="320" alt="Neele · @neelegirly/baileys" />
 </p>
 
-<p align="center"><sub>2026 Glow-Up Edition · self-healing QR/Pairing · Companion-Stack auf <strong>2.4.1 / 1.9.x / 1.0.35</strong></sub></p>
+<p align="center"><sub>2026 Glow-Up Edition · self-healing QR/Pairing · Companion-Stack auf <strong>2.4.2 / 1.9.x / 1.0.35</strong></sub></p>
 
-[**Installation**](#-installation) · [**Quickstart**](#-quickstart) · [**Was ist dieser Fork?**](#-was-ist-dieser-fork) · [**Versionsschema**](#-versionsschema) · [**Message-ID**](#-message-id-anpassung-neele) · [**Sound-Sticker**](#-sound-sticker-ab-240) · [**Release Notes**](#-release-notes-241)
+[**Neu**](#-neu-in-24) · [**Installation**](#-installation) · [**Quickstart**](#-quickstart) · [**Was ist dieser Fork?**](#-was-ist-dieser-fork) · [**Versionsschema**](#-versionsschema) · [**Message-ID**](#-message-id-anpassung-neele) · [**Sound-Sticker**](#-sound-sticker-ab-240) · [**Release Notes**](#-release-notes-242)
 
 </div>
 
@@ -40,6 +38,21 @@
 > Basiert auf **[Baileys](https://github.com/WhiskeySockets/Baileys)** von Rajeh Taher/WhiskeySockets,
 > MIT-lizenziert — deren Copyright-Vermerk bleibt in der [LICENSE](LICENSE) erhalten. Danke für die Grundlage. 🌸
 > Nicht offiziell mit WhatsApp, Meta oder dem Baileys-Upstream verbunden.
+
+---
+
+## ✨ Neu in 2.4
+
+| | Was | Kurz erklärt |
+|---|---|---|
+| 🎵 | **Sound-Sticker** | Sticker mit Ton senden (`{ sticker, audio }`) und empfangen (`extractStickerAudio`) — [so geht's](#-sound-sticker-ab-240) |
+| 🧬 | **Neues WhatsApp-Schema** | WAProto aus WhatsApp Web `2.3000.1056665813`: 857 Typen, 280 davon neu; alte Pfade bleiben als Alias |
+| 🛡️ | **Gehärteter Dekoder** | Tiefengrenze wie protoc (keine Stack-Überläufe mehr durch endlose Zitatketten), Bereichsprüfungen, `__proto__`-Schutz |
+| 📊 | **Umfragen V5 und V6** | gehen beim Normalisieren nicht mehr verloren; neu `getPollCreationMessage` |
+| 👤 | **`fetchStatus` repariert** | kein 01.01.1970 mehr, Fehler je Nutzer, neues Feld `state` |
+| 🎙️ | **Medien & Sprachnachrichten** | Upload wartet auf die fertige Datei; Wellenform auch mit `seconds` |
+
+Schwesterpakete: 🔐 [`@neelegirly/libsignal`](https://www.npmjs.com/package/@neelegirly/libsignal) (Krypto-Kern, jetzt ohne Hänger bei vielen Sessions) · 💌 [`@neelegirly/wa-api`](https://www.npmjs.com/package/@neelegirly/wa-api) (Multi-Session für Bots)
 
 ---
 
@@ -104,11 +117,11 @@ generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
 ## 🚀 Installation
 
 ```bash
-npm install @neelegirly/baileys@2.4.1 @neelegirly/libsignal@1.0.35 --save-exact
+npm install @neelegirly/baileys@2.4.2 @neelegirly/libsignal@1.0.35 --save-exact
 ```
 
 ```bash
-yarn add @neelegirly/baileys@2.4.1 @neelegirly/libsignal@1.0.35 --exact
+yarn add @neelegirly/baileys@2.4.2 @neelegirly/libsignal@1.0.35 --exact
 ```
 
 ### Optionale Pakete (ab 2.3.0)
@@ -190,7 +203,7 @@ start().catch(console.error)
 
 | Paket | Version | Rolle |
 |------|---------|-------|
-| `@neelegirly/baileys` | `2.4.1` | Socket, Events, Messaging |
+| `@neelegirly/baileys` | `2.4.2` | Socket, Events, Messaging |
 | `@neelegirly/libsignal` | `1.0.35` | Signal-Protokoll-Komponente |
 | `@neelegirly/wa-api` | `1.9.4` (folgt) | Lifecycle-, Session- und Update-Wrapper |
 
@@ -293,6 +306,11 @@ sock.ev.on('messages.upsert', async ({ messages }) => {
 
 Ob ein echter Sound-Sticker genau in dieser Form ankommt und auf allen Geräten mit Ton erscheint, prüft die Abnahme in
 `docs/onimai-abnahme-sound-sticker.md` (nur im Repository).
+
+## 📝 Release Notes `2.4.2`
+
+- 🖼️ Nur Beschreibung: ein Kopfbild statt drei (die anderen zieren jetzt libsignal und wa-api), neue Übersicht
+  [„Neu in 2.4“](#-neu-in-24), Links zu den Schwesterpaketen. Kein Code geändert.
 
 ## 📝 Release Notes `2.4.1`
 
