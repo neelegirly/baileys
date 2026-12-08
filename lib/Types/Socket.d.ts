@@ -26,6 +26,11 @@ export type CacheStore = {
 export type SocketConfig = {
     /** the WS url to connect to WA */
     waWebSocketUrl: string | URL
+    /**
+     * Wurzelschlüssel, auf den die Noise-Zertifikatskette des Servers zurückführen muss.
+     * Leer lassen = nur die WhatsApp-Wurzel. Nur für Mock-/Test-Server setzen.
+     */
+    noiseCertificateRoot?: { publicKey: Uint8Array, serial?: number }
     /** Fails the connection if the socket times out in this interval */
     connectTimeoutMs: number
     /** Default timeout for queries, undefined for no timeout */

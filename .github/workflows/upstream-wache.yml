@@ -1,0 +1,66 @@
+# 🔭 Upstream-Wache (seit 2.5.0): täglich WhiskeySockets Baileys + libsignal-node (Release, Tag, veröffentlichte
+# Sicherheitsmeldungen) mit .github/upstream-stand.json vergleichen. Neues → EIN offenes Issue „🔭 Upstream-Wache“
+# (neu anlegen oder ergänzen). Ändert keinen Code, öffnet keinen PR, veröffentlicht nichts — das bleibt release.yml.
+# Anlass: GHSA-qvv5 (kritisch, Mai 2026) fiel erst im Dezember auf.
+name: Upstream-Wache
+
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-wache
+  cancel-in-progress: false
+
+jobs:
+  wache:
+    name: Upstream vergleichen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Quelle holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Vergleichen
+        id: vergleich
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python3 -I scripts/upstream-wache.py > bericht.md
+          code=$?
+          set -e
+          cat bericht.md
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" = 2 ]; then echo "::warning::Upstream-Abfrage gescheitert"; fi
+          if [ "$code" != 0 ] && [ "$code" != 10 ] && [ "$code" != 2 ]; then exit "$code"; fi
+
+      - name: Issue anlegen oder ergänzen
+        if: steps.vergleich.outputs.code == '10'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          titel="🔭 Upstream-Wache: neue Upstream-Stände"
+          nr=$(gh issue list -R "$REPO" --state open --search "\"Upstream-Wache\" in:title" --json number,title \
+                 --jq "map(select(.title == \"$titel\")) | .[0].number // empty")
+          if [ -z "$nr" ]; then
+            gh issue create -R "$REPO" --title "$titel" --body-file bericht.md
+          else
+            vorhanden=$(gh issue view "$nr" -R "$REPO" --json body,comments --jq '.body, .comments[].body')
+            fehlt=0
+            while IFS= read -r zeile; do
+              grep -qxF -- "$zeile" <<<"$vorhanden" || fehlt=1
+            done < <(grep '^- ' bericht.md)
+            if [ "$fehlt" = 1 ]; then gh issue comment "$nr" -R "$REPO" --body-file bericht.md
+            else echo "Issue #$nr nennt diese Stände schon"; fi
+          fi

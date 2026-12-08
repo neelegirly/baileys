@@ -8,6 +8,11 @@ export type URLGenerationOptions = {
         /** Timeout in ms */
         timeout: number
         proxyUrl?: string
+        /** undici-Dispatcher (z. B. ProxyAgent): die Adresse wird dann vor jedem Sprung geprüft, nicht beim Verbindungsaufbau */
+        dispatcher?: unknown
+        /** Vorschaubilder größer als so viele Bytes ablehnen */
+        maxContentLength?: number
+        /** gehen nur an den angefragten Ursprung; an fremde Ursprünge nur Accept/User-Agent/Cache-Header */
         headers?: AxiosRequestConfig<{}>['headers']
     }
     uploadImage?: WAMediaUploadFunction
@@ -21,3 +26,8 @@ export type URLGenerationOptions = {
  * @returns the URL info required to generate link preview
  */
 export declare const getUrlInfo: (text: string, opts?: URLGenerationOptions) => Promise<WAUrlInfo | undefined>
+/** Wirft (Boom 400/403), außer `url` ist http(s) und jede Adresse des Hosts ist öffentlich. Liefert die erste Adresse. */
+export declare const assertPublicHttpUrl: (url: string) => Promise<string>
+
+/** true, wenn die IP-Adresse öffentlich ist (keine Loopback-, privaten, Link-Local- oder Sonderadressen) */
+export declare const isPublicAddress: (address: string) => boolean

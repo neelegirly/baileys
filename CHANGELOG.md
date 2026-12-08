@@ -1,5 +1,75 @@
 # Changelog
 
+## v2.5.0 – 🛡️ Sicherheits-Release: Fixes aus WhiskeySockets 7.0.2 + Stabilität aus 7.1.1
+
+- Abhängigkeit `@neelegirly/libsignal` auf `1.0.37` angehoben (veröffentlicht).
+
+MINOR: Sicherheitskorrekturen mit Verhaltensänderungen (siehe unten), neue Option `noiseCertificateRoot`, neue
+Hilfsfunktionen `verifyNoiseCertificateChain`, `isWhatsAppMediaHost`, `assertPublicHttpUrl`. Bestehende Sitzungen und
+Auth-Ordner bleiben unverändert; bisherige Exporte behalten ihre Namen, prüfen Eingaben aber strenger (siehe unten).
+Hängt an `@neelegirly/libsignal` 1.0.37 (strengere MAC-Länge, keine Sitzungsschlüssel in Logs). Upstream-Grundlage: WhiskeySockets Baileys 7.1.1
+(Sicherheitsteil aus 7.0.2), von Hand in unseren Code übertragen — kein Upstream-Ersatz.
+
+### 🛡️ Behobene Lücken (Upstream-Advisories)
+- **Server-Zertifikat (GHSA-xq6x-f65q-gm4j, hoch):** Der Noise-Handshake prüfte bisher nur die Seriennummer des
+  Zwischenzertifikats, keine Signatur. Jetzt wie WhatsApp Web: Zwischenzertifikat von der festen WhatsApp-Wurzel
+  ausgestellt **und signiert**, Blatt vom Zwischenzertifikat signiert, Blatt-Schlüssel = statischer Server-Schlüssel
+  des Handshakes. Dazu `Curve.verify`: lieferte bei einer falschen, aber wohlgeformten Signatur `true` — jetzt `false`.
+  Echter Handshake gegen WhatsApp geprüft (QR wird angeboten); mit falscher Wurzel bricht er mit 400 ab.
+- **Prozessabstürze (GHSA-mpch-h3qj-2v56, hoch):** Ein Listener, der bei einer Stanza wirft (synchron oder async),
+  wird geloggt und beendet weder die Verbindung noch den Prozess; Listener anderer Ereignisse und async-Listener
+  bekommen die Stanza weiter (ein synchron werfender Listener stoppt wie bei Node üblich nur die nach ihm
+  registrierten Listener desselben Ereignisses).
+  Abbruch mitten im Medien-Download → Fehler im Stream statt Absturz (`pipeline` statt `pipe`). Präsenz ohne Kind
+  wirft nicht mehr.
+
+- **Medien-Download (GHSA-j837-5w38-8ccf, mittel):** `directPath` muss mit genau einem `/` beginnen, sonst 400.
+  Eine `url` aus der Nachricht zählt nur auf `https://*.whatsapp.net` (ohne Port/Zugangsdaten). Weiterleitungen nur
+  über https zum selben Host oder einem WhatsApp-Medien-Host, höchstens 5; `Authorization`/`Cookie`/
+  `Proxy-Authorization` nie an einen anderen Ursprung. Volle Downloads prüfen den Medien-MAC
+  (`Media MAC mismatch` / `Media file is truncated or malformed`); Teil-Downloads (`startByte`/`endByte` oder ein
+  eigener `Range`-Header) nicht. Eigener Host: Option `host` (gilt dann auch für eine `url` auf diesem Host).
+  Abgelaufene Medien (404/410) lösen wie bisher die Neu-Anforderung beim Handy aus. Ein leerer `directPath`
+  (Kanal ohne Bild) liefert wie bisher nur den Host.
+- **Link-Vorschau-SSRF (GHSA-cwvh-p3gm-x27q, mittel):** Seite, jede Weiterleitung (höchstens 5) und Vorschaubild
+  holt Baileys selbst (link-preview-js wertet nur noch das HTML aus): jeder Sprung muss http(s) sein und nur auf
+  öffentliche Adressen auflösen — geprüft vor jedem Sprung (auch IP-Literale) und beim direkten Abruf zusätzlich beim
+  Verbindungsaufbau (eigener DNS-lookup, gegen DNS-Umbindung). Eigene Header gehen nur an den angefragten Ursprung,
+  an fremde nur Accept/User-Agent/Cache-Header. Seiten höchstens 2 MiB, Vorschaubilder höchstens 5 MiB (oder `maxContentLength`),
+  höchstens 3 gestapelte Content-Encodings.
+  Eigene `httpAgent`/`httpsAgent` aus den axios-Optionen gelten für Vorschauen nicht mehr (sonst entfiele die Prüfung
+  beim Verbindungsaufbau) — Proxys über `fetchOpts.proxyUrl` bzw. `fetchOpts.dispatcher` (dann gilt die Vorprüfung je
+  Sprung). Die Vorschau braucht Node 18+ (`fetch`/`Headers`). Blockiert → einfach keine Vorschau, kein Fehler.
+- **Gefälschte Nachrichten / App-State (GHSA-qvv5-jq5g-4cgg, kritisch, Upstream 7.0.0-rc12 / 6.7.22):** Fehlte in
+  unserem Fork bisher. Protokoll-Typen, die nur vom eigenen Gerät kommen dürfen (Verlaufs-Benachrichtigung,
+  App-State-Schlüssel, LID-Zuordnung, Antwort auf placeholderResend), werden von fremden Absendern verworfen — sonst
+  konnte jeder ein gefälschtes `messages.upsert` (beliebiger Schlüssel und Inhalt), fremde App-State-Schlüssel oder
+  einen gefälschten Verlauf einschleusen. Löschen, Bearbeiten, Verschwinden-Einstellung von anderen laufen weiter.
+  Eine kaputte placeholderResend-Antwort bricht den Empfang nicht mehr ab. Zusätzlich (über Upstream hinaus): eine fremde
+  Verlaufs-Benachrichtigung bzw. ein fremder Schlüsselaustausch schaltet den Sync-Zustand beim ersten Verbinden nicht mehr um,
+  und eine schon bekannte eigene LID wird beim Verbinden nicht mehr mit „leer“ überschrieben (sonst gälten LID-Nachrichten des
+  eigenen Handys als fremd).
+- **Auth-Dateien (GHSA-6v5f-rv4q-qmqr, niedrig):** Sender-Key-Gruppen-IDs nur noch als Gruppen-/Broadcast-JID;
+  `useMultiFileAuthState` ersetzt auch `\` durch `__`, damit jede Datei im Auth-Ordner bleibt.
+
+### 🔌 Stabilität aus 7.1.1
+- Neue Kopplung von „hosted“-Konten: Konto-Signatur mit dem Präfix [6,5] wie Upstream (wurde erst durch das echte
+  `Curve.verify` nötig).
+- WebSocket: ein Upgrade ohne 101 (z. B. 403 vom Proxy) bleibt nicht mehr ewig in CONNECTING hängen.
+- Anrufe: Zeitstempel-Fallback, `groupJid` bleibt bei Folge-Ereignissen erhalten, nach `timeout` bleiben die
+  Angebotsdaten für ein späteres `terminate`.
+
+### 🧪 Nachweis
+- Neu `tests/security-7-0-2.test.cjs` (33 Tests, nur künstliche Daten, lokaler Server auf 127.0.0.1), darunter
+  Weiterleitung öffentlich → intern, gefälschte placeholderResend-Antwort und App-State-Schlüssel von fremden
+  Absendern, kaputtes gzip-Vorschaubild ohne Absturz, Neu-Anforderung bei 410, leerer
+  `directPath`, eigener Range-Header.
+- **Retry-Receipts (GHSA-mchp-4q3r-rw7m) — kein Code-Fix in dieser Version:** Der Cache für Retry-Antworten enthielt
+  hier schon immer nur eigene gesendete Nachrichten. Wer `getMessage` setzt und darin auch **empfangene** Nachrichten
+  liefert, muss selbst auf eigene Nachrichten (`key.fromMe`) filtern; Onimai V5 tut das (Guardian, 27.11.).
+- Nicht übernommen (eigene Prüfung am echten Kanal nötig): Kanal-Medien/-Umfragen/-Bearbeiten aus 7.1.1,
+  HD-Doppel-Uploads, protococktail, Rust-Kern (`@whiskeysockets/baileys-core` ist 0.x).
+
 ## v2.4.2 – 🖼️ Beschreibung: ein Bild je Paket, Übersicht „Neu in 2.4“
 
 PATCH, nur README: ein Kopfbild statt drei (die beiden anderen stehen jetzt in den READMEs von

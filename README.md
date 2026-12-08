@@ -1,158 +1,146 @@
 <div align="center">
 
-# 🌸 @neelegirly/baileys 🌸
+<img src="https://raw.githubusercontent.com/neelegirly/baileys/main/docs/banner-ultra.svg" width="100%" alt="NEELEGIRLY BAILEYS ULTRA · @neelegirly/baileys" />
 
-### *Die WhatsApp-Web-API mit sauberem Neelegirly-Glow-up*
-### *QR Branding · Self-Healing WA-Web-Version · Wrapper-Aware Update Notify · LID · Smart Queue*
+<br />
 
-[![npm](https://img.shields.io/npm/v/%40neelegirly%2Fbaileys?style=for-the-badge&color=ff69b4&logo=npm)](https://www.npmjs.com/package/@neelegirly/baileys)
-[![wa-api](https://img.shields.io/npm/v/%40neelegirly%2Fwa-api?style=for-the-badge&color=c77dff&label=wa-api)](https://www.npmjs.com/package/@neelegirly/wa-api)
-[![libsignal](https://img.shields.io/npm/v/%40neelegirly%2Flibsignal?style=for-the-badge&color=f4a261&label=libsignal)](https://www.npmjs.com/package/@neelegirly/libsignal)
-[![WA-Web](https://img.shields.io/badge/WhatsApp--Web-2.3000.1056665813-25D366?style=for-the-badge&logo=whatsapp)](https://web.whatsapp.com)
-[![Node](https://img.shields.io/badge/Node-16+-4caf50?style=for-the-badge&logo=node.js)](https://nodejs.org)
+[![npm](https://img.shields.io/npm/v/%40neelegirly%2Fbaileys?style=for-the-badge&color=ff8fc7&logo=npm&label=%40neelegirly%2Fbaileys)](https://www.npmjs.com/package/@neelegirly/baileys)
+[![Downloads](https://img.shields.io/npm/dm/%40neelegirly%2Fbaileys?style=for-the-badge&color=ffb7d5&label=Downloads)](https://www.npmjs.com/package/@neelegirly/baileys)
+[![Node](https://img.shields.io/node/v/%40neelegirly%2Fbaileys?style=for-the-badge&color=c9a7ff&logo=node.js&label=Node)](https://nodejs.org)
+[![Lizenz](https://img.shields.io/npm/l/%40neelegirly%2Fbaileys?style=for-the-badge&color=b39ddb&label=Lizenz)](https://github.com/neelegirly/baileys/blob/main/LICENSE)
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/neelegirly/baileys/main/docs/bilder/neele-1.jpg" width="320" alt="Neele · @neelegirly/baileys" />
-</p>
+[![Release](https://img.shields.io/github/actions/workflow/status/neelegirly/baileys/release.yml?style=for-the-badge&color=ff8fc7&label=Release&logo=githubactions&logoColor=white)](https://github.com/neelegirly/baileys/actions/workflows/release.yml)
+[![ProtoUpdater](https://img.shields.io/github/actions/workflow/status/neelegirly/baileys/onimai-protoupdater.yml?style=for-the-badge&color=c9a7ff&label=ProtoUpdater&logo=githubactions&logoColor=white)](https://github.com/neelegirly/baileys/actions/workflows/onimai-protoupdater.yml)
+[![libsignal](https://img.shields.io/npm/v/%40neelegirly%2Flibsignal?style=for-the-badge&color=ffb7d5&label=libsignal)](https://www.npmjs.com/package/@neelegirly/libsignal)
+[![wa-api](https://img.shields.io/npm/v/%40neelegirly%2Fwa-api?style=for-the-badge&color=b39ddb&label=wa-api)](https://www.npmjs.com/package/@neelegirly/wa-api)
 
-<p align="center"><sub>2026 Glow-Up Edition · self-healing QR/Pairing · Companion-Stack auf <strong>2.4.2 / 1.9.x / 1.0.35</strong></sub></p>
+### 🌸 Multi-Device WhatsApp-Web-API für Node.js — entwickelt von Neele, Powered by Onimai 🌸
 
-[**Neu**](#-neu-in-24) · [**Installation**](#-installation) · [**Quickstart**](#-quickstart) · [**Was ist dieser Fork?**](#-was-ist-dieser-fork) · [**Versionsschema**](#-versionsschema) · [**Message-ID**](#-message-id-anpassung-neele) · [**Sound-Sticker**](#-sound-sticker-ab-240) · [**Release Notes**](#-release-notes-242)
+<sub>Interaktive Nachrichten (Native Flow, Karussell, Listen) · Sound-Sticker · Self-Healing WA-Web-Version · NEELE-Message-IDs · Sicherheitskorrekturen aus WhiskeySockets 7.0.2</sub>
+
+<br />
+
+[**✨ Neu**](#-whats-new-in-neelegirly-ultra) ·
+[**📦 Installation**](#-installation) ·
+[**⚡ Schnellstart**](#-schnellstart) ·
+[**💬 Interaktiv**](#-next-generation-interactive-messages) ·
+[**🧭 Kompatibilität**](#-kompatibilität) ·
+[**🛡️ Sicherheit**](#-sicherheit) ·
+[**🔁 Migration**](#-migration-von-24x-auf-250) ·
+[**📝 Release Notes**](#-release-notes)
 
 </div>
 
 ---
 
-> ### ⚠️ Das hier ist **NICHT** `WhiskeySockets/Baileys`
+> [!IMPORTANT]
+> **Das hier ist NICHT `WhiskeySockets/Baileys`.**
+> `@neelegirly/baileys` ist ein **eigenständiger Fork**, entwickelt und gepflegt von **Neele**. Eigene Versionszählung
+> (`2.x`, **nicht** `6.x` / `7.x`) und eigene Anpassungen: interaktive Nachrichten (`interactiveMessage` / `carouselMessage` /
+> `nativeFlowMessage`), QR-/Pairing-Stabilität, self-healing WA-Web-Version, NEELE-Message-IDs, `Store`-Layer sowie
+> Mongo- und Single-File-Auth-States.
 >
-> `@neelegirly/baileys` ist ein **eigenständiger Fork**, gepflegt von **Neele Girl**.
-> Eigene Versionszählung (`2.x`, **nicht** `6.7.x` / `7.x`), eigene Anpassungen:
-> **Multi-Buttons** (`interactiveMessage` / `carouselMessage` / `nativeFlow`),
-> **QR-/Pairing-Stabilität**, self-healing WA-Web-Version, eigene Message-ID-Signatur,
-> `Store`-Layer und Mongo-/Single-File-Auth-States.
->
-> Bug-Reports gehören zu **[neelegirly/baileys/issues](https://github.com/neelegirly/baileys/issues)** —
-> **nicht** ins Upstream-Repo. Umgekehrt gilt: Upstream-Issues/PRs treffen auf diesen Fork
-> oft nicht zu, weil er strukturell abweicht.
->
-> Basiert auf **[Baileys](https://github.com/WhiskeySockets/Baileys)** von Rajeh Taher/WhiskeySockets,
-> MIT-lizenziert — deren Copyright-Vermerk bleibt in der [LICENSE](LICENSE) erhalten. Danke für die Grundlage. 🌸
+> Bug-Reports bitte an **[neelegirly/baileys/issues](https://github.com/neelegirly/baileys/issues)** — nicht ins Upstream-Repo.
+> Upstream-Issues treffen hier oft nicht zu, weil der Fork strukturell abweicht.
 > Nicht offiziell mit WhatsApp, Meta oder dem Baileys-Upstream verbunden.
 
 ---
 
-## ✨ Neu in 2.4
+## 💎 WHAT'S NEW IN NEELEGIRLY ULTRA
+
+**`@neelegirly/baileys` 2.5.0** ist ein Sicherheits-Release. Grundlage ist **WhiskeySockets Baileys 7.1.1**; der
+Sicherheitsteil stammt aus **7.0.2** und wurde **von Hand in unseren Code übertragen** — kein Austausch gegen den
+Upstream-Code. Die eigene Versionsnummer `2.5.0` ist unabhängig von der WhiskeySockets-Zählung.
+
+### 🛡️ Aus dem Upstream übernommen (WhiskeySockets 7.0.0-rc12 / 7.0.2 / 7.1.1)
 
 | | Was | Kurz erklärt |
 |---|---|---|
-| 🎵 | **Sound-Sticker** | Sticker mit Ton senden (`{ sticker, audio }`) und empfangen (`extractStickerAudio`) — [so geht's](#-sound-sticker-ab-240) |
-| 🧬 | **Neues WhatsApp-Schema** | WAProto aus WhatsApp Web `2.3000.1056665813`: 857 Typen, 280 davon neu; alte Pfade bleiben als Alias |
-| 🛡️ | **Gehärteter Dekoder** | Tiefengrenze wie protoc (keine Stack-Überläufe mehr durch endlose Zitatketten), Bereichsprüfungen, `__proto__`-Schutz |
-| 📊 | **Umfragen V5 und V6** | gehen beim Normalisieren nicht mehr verloren; neu `getPollCreationMessage` |
-| 👤 | **`fetchStatus` repariert** | kein 01.01.1970 mehr, Fehler je Nutzer, neues Feld `state` |
-| 🎙️ | **Medien & Sprachnachrichten** | Upload wartet auf die fertige Datei; Wellenform auch mit `seconds` |
+| 🚫 | **Keine gefälschten Nachrichten** | Verlaufs-, App-State- und placeholderResend-Nachrichten zählen nur vom eigenen Gerät (GHSA-qvv5, kritisch — fehlte bisher im Fork). |
+| 🔏 | **Server-Zertifikat geprüft** | Der Noise-Handshake prüft die ganze Kette (WhatsApp-Wurzel → Zwischenzertifikat → Blatt) samt Signaturen, wie WhatsApp Web. `Curve.verify` liefert bei falscher Signatur `false`. |
+| 🧯 | **Keine Prozessabstürze** | Ein werfender Stanza-Listener, ein abgebrochener Medien-Download oder eine Präsenz ohne Kind beendet weder Verbindung noch Prozess. |
+| 🖼️ | **Medien nur von WhatsApp** | `url` zählt nur auf `https://*.whatsapp.net`, Weiterleitungen sind begrenzt, volle Downloads prüfen den Medien-MAC. |
+| 🔗 | **Link-Vorschau ohne SSRF** | Seite, Weiterleitungen und Vorschaubild holt Baileys selbst; jeder Sprung muss auf öffentliche Adressen auflösen. |
+| 🗂️ | **Auth-Dateien bleiben im Ordner** | Sender-Key-IDs nur als Gruppen-/Broadcast-JID, `useMultiFileAuthState` ersetzt auch `\`. |
+| 🔌 | **Stabilität aus 7.1.1** | „Hosted“-Konten koppeln wieder, ein WebSocket-Upgrade ohne 101 hängt nicht mehr, Anruf-Ereignisse behalten `groupJid` und Angebotsdaten. |
 
-Schwesterpakete: 🔐 [`@neelegirly/libsignal`](https://www.npmjs.com/package/@neelegirly/libsignal) (Krypto-Kern, jetzt ohne Hänger bei vielen Sessions) · 💌 [`@neelegirly/wa-api`](https://www.npmjs.com/package/@neelegirly/wa-api) (Multi-Session für Bots)
+### 🎀 Neelegirly-eigene Erweiterungen
 
----
+| | Was | Seit |
+|---|---|---|
+| 🧩 | Neue Exporte rund um die Sicherheitsprüfungen: `verifyNoiseCertificateChain`, `isWhatsAppMediaHost`, `assertPublicHttpUrl`; Socket-Option `noiseCertificateRoot` (nur für Tests/Spezialfälle) | `2.5.0` |
+| 💬 | Interaktive Nachrichten ohne patch-package: `interactiveButtons`, `cards` (Karussell), MD-Hülle `prepareInteractiveMessageForMd`, rohes Karussell bleibt unverpackt | `2.2.31`–`2.2.33` |
+| 🎵 | Sound-Sticker senden (`{ sticker, audio }`) und empfangen (`extractStickerAudio`) | `2.4.0` |
+| 🧬 | WAProto aus WhatsApp Web `2.3000.1056665813`, gehärteter Dekoder (Tiefengrenze, `__proto__`-Schutz) | `2.4.0` |
+| 🛡️ | Onimai-Versionswächter (`fetchLatestBaileysVersion` fragt WhatsApp Web selbst) + Onimai ProtoUpdater | `2.3.2` |
+| 🔁 | `makeReconnectBackoff()`, sauberer Verbindungsabbau, schlanke Abhängigkeiten | `2.3.0` |
+| 💖 | NEELE-Message-IDs, QR-Branding, eigener Pairing-Code, `Store`-Layer, Mongo-/Single-File-Auth | dauerhaft |
 
-## 🌷 Was ist dieser Fork?
+### ⏳ Noch nicht enthalten
 
-`@neelegirly/baileys` ist ein gepflegter **Fork von [Baileys](https://github.com/WhiskeySockets/Baileys)** (multi-device WhatsApp-Web-API für Node.js). Er bleibt nah am Upstream, ergänzt aber ein paar fokussierte Neelegirly-Eigenheiten:
+Diese Punkte aus WhiskeySockets 7.1.1 sind **bewusst nicht übernommen** (sie brauchen eine eigene Prüfung am echten Kanal)
+und werden hier **nicht** angeboten:
 
-- 💖 **Eigene Message-ID-Generierung** (iOS-Style mit `NEELE`-Signatur) – siehe [unten](#-message-id-anpassung-neele).
-- 🌐 **Self-Healing WA-Web-Version** – die Verbindung zieht sich die aktuelle WhatsApp-Web-Version automatisch, damit der QR-/Pairing-Login nicht durch veraltete Versionsangaben mit `statusCode 405` abbricht.
-- 📷 **QR Branding** – Header/Footer + Versionskontext direkt im QR-Flow.
-- 🔔 **Wrapper-Aware Update Notify** – Statuszeilen für Baileys **und** den optionalen `@neelegirly/wa-api`-Wrapper.
-- 🎀 **Sauberer `@neelegirly/*`-Scope** mit gepinntem Begleit-Ökosystem.
+- 🦀 Rust-Kern (`@whiskeysockets/baileys-core`, noch `0.x`)
+- 🖼️ HD-Doppel-Uploads (HD-Medien)
+- 📰 Kanal-/Newsletter-Verbesserungen: Kanal-Medien, -Umfragen und -Bearbeiten
+- 🍸 `protococktail`
 
-> Hinweis: Dieses Projekt ist nicht offiziell mit WhatsApp, Meta oder dem Baileys-Upstream verbunden.
-
----
-
-## 🧱 Architektur
-
-```text
-@neelegirly/libsignal        ← Signal-Protokoll-Krypto
-        ↓
-@neelegirly/baileys          ← dieser Fork · Socket, Events, Messaging
-        ↓
-@neelegirly/wa-api           ← Multi-Session-Wrapper (Lifecycle, QR, Update Notify)
-        ↓
-App (PM2 managed)
-        ↓
-@neelegirly/downloader       ← optionale Media-Utility
-```
-
-> **PM2-Regel:** `@neelegirly/wa-api` verwaltet Sessions intern. PM2 startet nur **die App**, nicht einen Prozess pro Session.
+Schwesterpakete: 🔐 [`@neelegirly/libsignal`](https://www.npmjs.com/package/@neelegirly/libsignal) (Signal-Krypto; Grundlage
+WhiskeySockets libsignal 6.0.1 mit Sicherheitsfix) · 💌 [`@neelegirly/wa-api`](https://www.npmjs.com/package/@neelegirly/wa-api)
+(Multi-Session-Wrapper für Bots).
 
 ---
 
-## 🔢 Versionsschema
-
-Wichtig zu verstehen — hier laufen **zwei voneinander unabhängige** Versionsnummern:
-
-| Nummer | Beispiel | Bedeutung |
-| --- | --- | --- |
-| **Fork-Version** | `2.3.1` | Die npm-Version *dieses Pakets*. Eigenes semver-Schema von Neelegirly – **nicht** identisch mit der Upstream-Baileys-Versionsnummer. |
-| **WhatsApp-Web-Baseline** | `2.3000.1043857760` | Die Client-Version, die im Handshake an WhatsApp gemeldet wird. Wird zur Laufzeit aktuell gehalten (self-healing). |
-
-Die Fork-Version `2.2.x` ist also reines Paket-Versioning. Welche WhatsApp-Web-Version tatsächlich verbunden wird, zeigt der Boot-Banner und `fetchLatestBaileysVersion()`.
-
----
-
-## 💖 Message-ID-Anpassung (NEELE)
-
-Dieser Fork erzeugt Message-IDs in einem **iOS-Style-Format mit eingebetteter `NEELE`-Signatur** (z. B. `3A…NEELE…`, 20 Zeichen). Das ist eine bewusste, dauerhafte Anpassung – `generateMessageID` und `generateMessageIDV2` werden **niemals** durch die Upstream-Variante überschrieben.
-
-```js
-const { generateMessageID } = require('@neelegirly/baileys')
-generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
-```
-
-> Beim Abgleich mit dem Upstream bleibt diese Logik 1:1 erhalten.
-
----
-
-## 🚀 Installation
+## 📦 Installation
 
 ```bash
-npm install @neelegirly/baileys@2.4.2 @neelegirly/libsignal@1.0.35 --save-exact
+# npm
+npm install @neelegirly/baileys@2.5.0 @neelegirly/libsignal@1.0.37 --save-exact
+
+# pnpm
+pnpm add @neelegirly/baileys@2.5.0 @neelegirly/libsignal@1.0.37 --save-exact
+
+# yarn
+yarn add @neelegirly/baileys@2.5.0 @neelegirly/libsignal@1.0.37 --exact
 ```
+
+Für Bots mit mehreren Sitzungen passt dazu **`@neelegirly/wa-api` 1.10.0**:
 
 ```bash
-yarn add @neelegirly/baileys@2.4.2 @neelegirly/libsignal@1.0.35 --exact
+npm install @neelegirly/wa-api@1.10.0 --save-exact
 ```
 
-### Optionale Pakete (ab 2.3.0)
+### Optionale Pakete
 
-Diese Pakete werden **nicht mehr automatisch** mitinstalliert. Wer die Funktion nutzt, installiert sie selbst:
+Diese Pakete werden seit `2.3.0` **nicht automatisch** mitinstalliert (optionale Peer-Abhängigkeiten). Wer die Funktion
+nutzt, installiert sie selbst:
 
 | Paket | Wofür | Ohne das Paket |
 | --- | --- | --- |
-| `audio-decode@^2.1.3` | Wellenform bei Sprachnachrichten (`ptt`) | Sprachnachricht wird ohne Wellenform gesendet |
+| `audio-decode@^2.1.3` | Wellenform bei Sprachnachrichten und Sound-Stickern | Nachricht wird ohne Wellenform gesendet |
 | `cache-manager@^4.0.1` | `makeCacheManagerAuthState` | Aufruf scheitert mit klarer Meldung samt Installationsbefehl |
-| `sharp` oder `jimp` | Vorschaubilder | wie bisher: keine Vorschau |
-| `link-preview-js` | Link-Vorschauen | wie bisher: keine Vorschau |
-| `qrcode-terminal` | QR im Terminal | wie bisher: kein Terminal-QR |
+| `sharp` oder `jimp` | Vorschaubilder | keine Vorschau |
+| `link-preview-js` | Link-Vorschauen (wertet seit `2.5.0` nur noch das HTML aus) | keine Vorschau |
+| `qrcode-terminal` | QR im Terminal (`printQRInTerminal`) | kein Terminal-QR |
 
 ```bash
 npm install audio-decode@2 cache-manager@4 --save-exact   # nur bei Bedarf
 ```
 
-> Für den kompletten Stack passt dazu `@neelegirly/wa-api` ab `1.9.4` (bringt die 2.4er-Reihe mit; `1.9.3` pinnt noch `2.3.2`).
-
 ### Update eines bestehenden Setups
 
 ```bash
-npm install @neelegirly/baileys@latest @neelegirly/wa-api@latest --save-exact
+npm install @neelegirly/baileys@latest @neelegirly/libsignal@latest @neelegirly/wa-api@latest --save-exact
 ```
 
-Nach dem Update genügt ein App-Neustart. Der QR-/Pairing-Login zieht sich die aktuelle WhatsApp-Web-Version automatisch.
+Nach dem Update genügt ein App-Neustart. Bitte vorher den Abschnitt [Migration](#-migration-von-24x-auf-250) lesen.
 
 ---
 
-## ⚡ Quickstart
+## ⚡ Schnellstart
+
+**TypeScript**
 
 ```ts
 import makeWASocket, {
@@ -165,15 +153,15 @@ import makeWASocket, {
 
 const backoff = makeReconnectBackoff() // 1 s, 2 s, 4 s … höchstens 60 s (±20 %)
 
-async function start() {
+async function start(): Promise<void> {
   const { state, saveCreds } = await useMultiFileAuthState('./auth')
-  const { version } = await fetchLatestBaileysVersion() // self-healing WA-Web-Version
+  const { version } = await fetchLatestBaileysVersion({ timeout: 10_000 }) // self-healing WA-Web-Version
 
   const sock = makeWASocket({
     auth: state,
     version,
     browser: Browsers.ubuntu('Chrome'),
-    printQRInTerminal: true
+    printQRInTerminal: true // braucht das optionale Paket qrcode-terminal
   })
 
   sock.ev.on('creds.update', saveCreds)
@@ -181,10 +169,11 @@ async function start() {
   sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
     if (connection === 'open') {
       backoff.reset()
-      return console.log('Verbunden 💖')
+      console.log('Verbunden 💖')
+      return
     }
     if (connection === 'close') {
-      const statusCode = lastDisconnect?.error?.output?.statusCode
+      const statusCode = (lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)?.output?.statusCode
       if (statusCode !== DisconnectReason.loggedOut) {
         setTimeout(() => start().catch(console.error), backoff.next())
       }
@@ -195,234 +184,826 @@ async function start() {
 start().catch(console.error)
 ```
 
-> `fetchLatestBaileysVersion()` ist die empfohlene Quelle für `version`: Sie liefert die aktuell gültige WhatsApp-Web-Version und fällt bei Netzwerkfehlern auf die gebündelte Baseline zurück.
+**JavaScript (CommonJS)**
+
+```js
+const {
+  default: makeWASocket,
+  useMultiFileAuthState,
+  fetchLatestBaileysVersion,
+  makeReconnectBackoff,
+  DisconnectReason,
+  Browsers
+} = require('@neelegirly/baileys')
+
+const backoff = makeReconnectBackoff()
+
+async function start() {
+  const { state, saveCreds } = await useMultiFileAuthState('./auth')
+  const { version, quelle } = await fetchLatestBaileysVersion({ timeout: 10_000 })
+  console.log('WhatsApp-Web-Version', version.join('.'), 'aus', quelle) // 'whatsapp-web' | 'upstream-pin' | 'eingebaut'
+
+  const sock = makeWASocket({ auth: state, version, browser: Browsers.ubuntu('Chrome'), printQRInTerminal: true })
+  sock.ev.on('creds.update', saveCreds)
+  sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
+    if (connection === 'open') return backoff.reset()
+    if (connection === 'close' && lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut) {
+      setTimeout(() => start().catch(console.error), backoff.next())
+    }
+  })
+}
+
+start().catch(console.error)
+```
+
+> [!TIP]
+> **Pairing-Code statt QR:** `await sock.requestPairingCode(nummer)` (`nummer` = Rufnummer international, nur Ziffern, ohne `+`). Der Fork setzt dabei einen
+> festen 8-stelligen Code (Standard `ONIMAIII`); ein eigener Code geht als zweites Argument, genau 8 Zeichen.
+>
+> **Statuscode 405** bei `connection.update` heißt meist „Client veraltet“: Version mit `fetchLatestBaileysVersion()` neu
+> holen und neu verbinden. `@neelegirly/wa-api` macht das automatisch.
 
 ---
 
-## 🧩 Companion Stack
+## 💬 NEXT GENERATION INTERACTIVE MESSAGES
 
-| Paket | Version | Rolle |
-|------|---------|-------|
-| `@neelegirly/baileys` | `2.4.2` | Socket, Events, Messaging |
-| `@neelegirly/libsignal` | `1.0.35` | Signal-Protokoll-Komponente |
-| `@neelegirly/wa-api` | `1.9.4` (folgt) | Lifecycle-, Session- und Update-Wrapper |
+Interaktive Nachrichten laufen in diesem Fork über **Native Flow**: Jeder Knopf ist ein Objekt
+`{ name, buttonParamsJson }`, wobei `buttonParamsJson` ein **JSON-String** ist. `sendMessage` baut daraus eine
+`interactiveMessage`; `relayMessage` hängt den nötigen `<biz>`-Knoten (`native_flow`) automatisch an — außer bei Kanälen
+(Newsletter).
+
+| Knopf-Typ (`name`) | Zweck | Wichtige Felder in `buttonParamsJson` |
+|---|---|---|
+| `quick_reply` | Schnellantwort | `display_text`, `id` |
+| `cta_url` | Link öffnen | `display_text`, `url` |
+| `cta_copy` | Text in die Zwischenablage | `display_text`, `copy_code` |
+| `single_select` | Auswahlliste | `title`, `sections[].title`, `sections[].rows[]` (`title`, `id`, optional `header`, `description`) |
+
+> [!WARNING]
+> **Darstellung ist clientabhängig und in dieser Runde nicht auf Geräten getestet.** Die Tests im Paket prüfen Aufbau und
+> Protobuf-Kodierung (`tests/interactive-envelope.test.cjs`, `tests/carousel-wire.test.cjs`), **nicht**, ob iPhone, Android,
+> WhatsApp Web oder Desktop einen Knopf anzeigen. Es gibt **keine** Zusage, dass z. B. `single_select` auf iOS erscheint,
+> und **keine eingebaute Text-Ersatzfassung** für Clients ohne Interaktiv-Unterstützung. Bitte vor dem Einsatz auf den
+> eigenen Ziel-Clients prüfen — siehe [Kompatibilität](#-kompatibilität).
+
+Alle Beispiele setzen ein verbundenes `sock` (aus dem [Schnellstart](#-schnellstart)) und eine Ziel-`jid` voraus,
+also `nummer + '@s.whatsapp.net'` (Ziffern ohne `+`). Sie nutzen diesen kleinen Helfer:
+
+**JavaScript**
+
+```js
+const { proto, prepareInteractiveMessageForMd, generateWAMessageFromContent,
+        normalizeMessageContent } = require('@neelegirly/baileys')
+
+// Ein Native-Flow-Knopf: buttonParamsJson ist immer ein JSON-String
+const knopf = (name, params) => ({ name, buttonParamsJson: JSON.stringify(params) })
+```
+
+**TypeScript**
+
+```ts
+import makeWASocket, { proto, prepareInteractiveMessageForMd, generateWAMessageFromContent,
+  normalizeMessageContent } from '@neelegirly/baileys'
+
+type WASocket = ReturnType<typeof makeWASocket>
+type Knopf = proto.Message.InteractiveMessage.NativeFlowMessage.INativeFlowButton
+
+// Ein Native-Flow-Knopf: buttonParamsJson ist immer ein JSON-String
+const knopf = (name: string, params: Record<string, unknown>): Knopf =>
+  ({ name, buttonParamsJson: JSON.stringify(params) })
+```
+
+### 🔘 Interactive Buttons
+
+Text, Kopfzeile, Fußzeile und mehrere Knopf-Typen in **einer** Nachricht.
+
+```js
+// JavaScript
+await sock.sendMessage(jid, {
+  text: '🌸 Willkommen! Was möchtest du tun?',
+  title: 'Onimai Menü',          // Kopfzeile
+  subtitle: 'Neelegirly Ultra',
+  footer: 'Powered by Onimai',
+  interactiveButtons: [
+    knopf('quick_reply', { display_text: '💖 Profil', id: 'menu:profil' }),
+    knopf('cta_url', { display_text: '🌐 Webseite', url: 'https://onimai.eu' }),
+    knopf('cta_copy', { display_text: '📋 Code kopieren', copy_code: 'SAKURA-2026' })
+  ]
+})
+```
+
+```ts
+// TypeScript
+async function sendeWillkommen(sock: WASocket, jid: string): Promise<void> {
+  await sock.sendMessage(jid, {
+    text: '🌸 Willkommen! Was möchtest du tun?',
+    title: 'Onimai Menü',
+    subtitle: 'Neelegirly Ultra',
+    footer: 'Powered by Onimai',
+    interactiveButtons: [
+      knopf('quick_reply', { display_text: '💖 Profil', id: 'menu:profil' }),
+      knopf('cta_url', { display_text: '🌐 Webseite', url: 'https://onimai.eu' }),
+      knopf('cta_copy', { display_text: '📋 Code kopieren', copy_code: 'SAKURA-2026' })
+    ]
+  })
+}
+```
+
+**Mit Multi-Device-Hülle (opt-in, seit `2.2.32`):** `prepareInteractiveMessageForMd` legt um **eine** interaktive Karte
+genau einen `viewOnceMessageV2Extension`-Umschlag mit `deviceListMetadataVersion: 2`. Medien, Knöpfe, IDs und Zitat bleiben
+in derselben Nachricht; der Helfer sendet nichts selbst. Gesendet wird dann über `relayMessage`:
+
+```js
+// JavaScript
+const karte = {
+  interactiveMessage: {
+    header: { title: 'Onimai', hasMediaAttachment: false },
+    body: { text: 'Wähle eine Kategorie 🌷' },
+    footer: { text: 'Powered by Onimai' },
+    nativeFlowMessage: {
+      buttons: [
+        knopf('quick_reply', { display_text: '🎮 Spiele', id: 'menu:spiele' }),
+        knopf('quick_reply', { display_text: '🎵 Musik', id: 'menu:musik' })
+      ]
+    }
+  }
+}
+const msg = generateWAMessageFromContent(jid, prepareInteractiveMessageForMd(karte), { userJid: sock.user.id })
+await sock.relayMessage(jid, msg.message, { messageId: msg.key.id })
+```
+
+```ts
+// TypeScript
+async function sendeKarteMitHuelle(sock: WASocket, jid: string): Promise<void> {
+  const karte: proto.IMessage = {
+    interactiveMessage: {
+      header: { title: 'Onimai', hasMediaAttachment: false },
+      body: { text: 'Wähle eine Kategorie 🌷' },
+      footer: { text: 'Powered by Onimai' },
+      nativeFlowMessage: {
+        buttons: [
+          knopf('quick_reply', { display_text: '🎮 Spiele', id: 'menu:spiele' }),
+          knopf('quick_reply', { display_text: '🎵 Musik', id: 'menu:musik' })
+        ]
+      }
+    }
+  }
+  const msg = generateWAMessageFromContent(jid, prepareInteractiveMessageForMd(karte), { userJid: sock.user!.id })
+  await sock.relayMessage(jid, msg.message!, { messageId: msg.key?.id ?? undefined })
+}
+```
+
+> Für eine GIF-/Video-Karte mit direkten Auswahlknöpfen `quick_reply` verwenden (Hinweis aus `2.2.32`). Ein rohes
+> Karussell (`interactiveMessage.carouselMessage`) wird **nicht** in diese Hülle gesteckt (`2.2.33`).
+
+### ⚡ Quick-Replies
+
+Antwort mit einem Tipp — die `id` kommt in der Antwort zurück (siehe [Auswertung](#-auswertung-der-antworten)).
+
+```js
+// JavaScript
+await sock.sendMessage(jid, {
+  text: 'Hat dir das Lied gefallen? 🎶',
+  footer: 'Radio Onimai',
+  interactiveButtons: [
+    knopf('quick_reply', { display_text: '💖 Ja!', id: 'umfrage:ja' }),
+    knopf('quick_reply', { display_text: '🌧️ Eher nicht', id: 'umfrage:nein' })
+  ]
+})
+```
+
+```ts
+// TypeScript
+async function sendeSchnellantwort(sock: WASocket, jid: string): Promise<void> {
+  await sock.sendMessage(jid, {
+    text: 'Hat dir das Lied gefallen? 🎶',
+    footer: 'Radio Onimai',
+    interactiveButtons: [
+      knopf('quick_reply', { display_text: '💖 Ja!', id: 'umfrage:ja' }),
+      knopf('quick_reply', { display_text: '🌧️ Eher nicht', id: 'umfrage:nein' })
+    ]
+  })
+}
+```
+
+### 📋 Copy-Buttons
+
+```js
+// JavaScript
+await sock.sendMessage(jid, {
+  text: 'Dein Einladungscode ist bereit ✨',
+  interactiveButtons: [knopf('cta_copy', { display_text: '📋 Code kopieren', copy_code: 'SAKURA-2026' })]
+})
+```
+
+```ts
+// TypeScript
+async function sendeCode(sock: WASocket, jid: string, code: string): Promise<void> {
+  await sock.sendMessage(jid, {
+    text: 'Dein Einladungscode ist bereit ✨',
+    interactiveButtons: [knopf('cta_copy', { display_text: '📋 Code kopieren', copy_code: code })]
+  })
+}
+```
+
+### 🌐 URL-Buttons
+
+```js
+// JavaScript
+await sock.sendMessage(jid, {
+  text: 'Alles Neue rund um Onimai 🌸',
+  interactiveButtons: [knopf('cta_url', { display_text: '🌐 onimai.eu öffnen', url: 'https://onimai.eu' })]
+})
+```
+
+```ts
+// TypeScript
+async function sendeLink(sock: WASocket, jid: string): Promise<void> {
+  await sock.sendMessage(jid, {
+    text: 'Alles Neue rund um Onimai 🌸',
+    interactiveButtons: [knopf('cta_url', { display_text: '🌐 onimai.eu öffnen', url: 'https://onimai.eu' })]
+  })
+}
+```
+
+### 📜 Interaktive Listen
+
+**Native Flow `single_select`** — eine Auswahlliste mit Abschnitten. Die `id` der gewählten Zeile kommt in der Antwort zurück.
+
+```js
+// JavaScript
+await sock.sendMessage(jid, {
+  text: 'Wähle eine Kategorie 🌷',
+  footer: 'Onimai',
+  interactiveButtons: [
+    knopf('single_select', {
+      title: '📂 Kategorien',
+      sections: [
+        { title: 'Spaß', rows: [
+          { header: '🎮', title: 'Spiele', description: 'Minispiele', id: 'kat:spiele' },
+          { header: '🎵', title: 'Musik', description: 'Radio & Lieder', id: 'kat:musik' }
+        ] },
+        { title: 'Hilfe', rows: [{ title: 'Support', id: 'kat:support' }] }
+      ]
+    })
+  ]
+})
+```
+
+```ts
+// TypeScript
+async function sendeListe(sock: WASocket, jid: string): Promise<void> {
+  await sock.sendMessage(jid, {
+    text: 'Wähle eine Kategorie 🌷',
+    footer: 'Onimai',
+    interactiveButtons: [
+      knopf('single_select', {
+        title: '📂 Kategorien',
+        sections: [
+          { title: 'Spaß', rows: [
+            { header: '🎮', title: 'Spiele', description: 'Minispiele', id: 'kat:spiele' },
+            { header: '🎵', title: 'Musik', description: 'Radio & Lieder', id: 'kat:musik' }
+          ] },
+          { title: 'Hilfe', rows: [{ title: 'Support', id: 'kat:support' }] }
+        ]
+      })
+    ]
+  })
+}
+```
+
+**Klassische Liste (`listMessage`)** — über `sections` + `buttonText`; die Auswahl kommt als
+`listResponseMessage.singleSelectReply.selectedRowId` zurück. Ob ein Client diese ältere Form noch anzeigt, ist nicht geprüft.
+
+```js
+await sock.sendMessage(jid, {
+  text: 'Bitte wählen',
+  title: 'Menü',
+  buttonText: 'Öffnen',
+  footer: 'Onimai',
+  sections: [{ title: 'Bereich', rows: [{ title: 'Eins', rowId: 'eins', description: 'die erste Wahl' }] }]
+})
+```
+
+### 🎠 Carousel mit Bildern / Karten
+
+Mehrere wischbare Karten, jede mit **eigenem Bild** (oder `video`), Titel, Text, Fußzeile und eigenen Knöpfen. Die Bilder
+werden beim Senden normal verschlüsselt und hochgeladen. Das rohe Karussell wird ohne MD-Hülle gesendet (`2.2.33`).
+
+```js
+// JavaScript
+const fs = require('fs')
+
+await sock.sendMessage(jid, {
+  text: '✨ Unsere Highlights',
+  footer: 'Neelegirly Ultra',
+  cards: [
+    {
+      image: fs.readFileSync('./karte-radio.jpg'),     // Buffer, { url } (Datei oder https) oder { stream }
+      title: '📻 Radio Onimai',
+      body: 'Rund um die Uhr Musik',
+      footer: 'Live',
+      buttons: [
+        knopf('quick_reply', { display_text: '💗 Einschalten', id: 'karte:radio' }),
+        knopf('cta_url', { display_text: '🔗 Mehr', url: 'https://onimai.eu' })
+      ]
+    },
+    {
+      image: { url: './karte-studio.jpg' },
+      title: '🎨 Studio',
+      body: 'Eigene Lieder erstellen',
+      footer: 'Neu',
+      buttons: [knopf('quick_reply', { display_text: '💗 Öffnen', id: 'karte:studio' })]
+    }
+  ]
+})
+```
+
+```ts
+// TypeScript — Karten-Knöpfe sind im Typ `Carousel` die Protobuf-Klasse, daher mit .create()
+import { readFileSync } from 'fs'
+
+const kartenKnopf = (name: string, params: Record<string, unknown>) =>
+  proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
+    name, buttonParamsJson: JSON.stringify(params)
+  })
+
+async function sendeKarussell(sock: WASocket, jid: string): Promise<void> {
+  await sock.sendMessage(jid, {
+    text: '✨ Unsere Highlights',
+    footer: 'Neelegirly Ultra',
+    cards: [
+      {
+        image: readFileSync('./karte-radio.jpg'),
+        title: '📻 Radio Onimai',
+        body: 'Rund um die Uhr Musik',
+        footer: 'Live',
+        buttons: [
+          kartenKnopf('quick_reply', { display_text: '💗 Einschalten', id: 'karte:radio' }),
+          kartenKnopf('cta_url', { display_text: '🔗 Mehr', url: 'https://onimai.eu' })
+        ]
+      },
+      {
+        image: { url: './karte-studio.jpg' },
+        title: '🎨 Studio',
+        body: 'Eigene Lieder erstellen',
+        footer: 'Neu',
+        buttons: [kartenKnopf('quick_reply', { display_text: '💗 Öffnen', id: 'karte:studio' })]
+      }
+    ]
+  })
+}
+```
+
+> [!NOTE]
+> `InteractiveMessage.CarouselMessage.CarouselCardType` hat seit dem Schema aus `2.4.0` neue Bedeutungen
+> (`UNKNOWN = 0`, `HSCROLL_CARDS = 1`, `ALBUM_IMAGE = 2`). `lib/` setzt das Feld nicht.
+
+### 📥 Auswertung der Antworten
+
+Antworten kommen als normale Nachricht über das Ereignis **`messages.upsert`**. Je nach Knopf-Typ steckt die Wahl in einem
+anderen Feld:
+
+| Antwort auf | Feld in `msg.message` |
+|---|---|
+| Native Flow (`quick_reply`, `single_select`, …) | `interactiveResponseMessage.nativeFlowResponseMessage` → `name`, `paramsJson` (JSON-String) |
+| klassische Liste (`sections`) | `listResponseMessage.singleSelectReply.selectedRowId` |
+| klassische Knöpfe (`buttons`) | `buttonsResponseMessage.selectedButtonId` |
+| Vorlagen-Knöpfe (`templateButtons`) | `templateButtonReplyMessage.selectedId` |
+
+`paramsJson` reicht die Bibliothek unverändert durch; den Inhalt schreibt der WhatsApp-Client. Deshalb defensiv lesen
+und mehrere übliche Schlüssel probieren:
+
+```js
+// JavaScript
+function auswahlLesen(message) {
+  const m = normalizeMessageContent(message) // packt viewOnce-/ephemeral-Hüllen aus
+  if (!m) return undefined
+  const nf = m.interactiveResponseMessage?.nativeFlowResponseMessage
+  if (nf?.paramsJson) {
+    try {
+      const p = JSON.parse(nf.paramsJson)
+      return p.id ?? p.selectedId ?? p.rowId
+    } catch { return undefined }
+  }
+  return m.listResponseMessage?.singleSelectReply?.selectedRowId
+    ?? m.buttonsResponseMessage?.selectedButtonId
+    ?? m.templateButtonReplyMessage?.selectedId
+}
+
+sock.ev.on('messages.upsert', ({ messages, type }) => {
+  if (type !== 'notify') return
+  for (const msg of messages) {
+    if (msg.key.fromMe) continue
+    const auswahl = auswahlLesen(msg.message)
+    if (auswahl) console.log('🌸 Gewählt:', auswahl, 'von', msg.key.remoteJid)
+  }
+})
+```
+
+```ts
+// TypeScript
+function auswahlLesen(message: proto.IMessage | null | undefined): string | undefined {
+  const m = normalizeMessageContent(message)
+  if (!m) return undefined
+  const nf = m.interactiveResponseMessage?.nativeFlowResponseMessage
+  if (nf?.paramsJson) {
+    try {
+      const p = JSON.parse(nf.paramsJson) as { id?: string, selectedId?: string, rowId?: string }
+      return p.id ?? p.selectedId ?? p.rowId
+    } catch { return undefined }
+  }
+  return m.listResponseMessage?.singleSelectReply?.selectedRowId
+    ?? m.buttonsResponseMessage?.selectedButtonId
+    ?? m.templateButtonReplyMessage?.selectedId
+    ?? undefined
+}
+
+function hoereAufAntworten(sock: WASocket): void {
+  sock.ev.on('messages.upsert', ({ messages, type }) => {
+    if (type !== 'notify') return
+    for (const msg of messages) {
+      if (msg.key?.fromMe) continue
+      const auswahl = auswahlLesen(msg.message)
+      if (auswahl) console.log('🌸 Gewählt:', auswahl, 'von', msg.key?.remoteJid)
+    }
+  })
+}
+```
+
+> Zum Lesen **empfangener** interaktiver Nachrichten (z. B. für Logs) liefert `extractMessageContent(msg.message)` den
+> Haupttext einer `interactiveMessage` (`body.text`) bzw. das Header-Medium als einfache Nachricht.
+
+### 🧭 Menü-Navigation
+
+Ein Menübaum über `quick_reply`-IDs: Jede Wahl schickt das nächste Menü, „Zurück“ führt eine Ebene hoch.
+
+```js
+// JavaScript
+const MENUES = {
+  'menu:start':  { text: '🌸 Hauptmenü', knoepfe: [['🎮 Spiele', 'menu:spiele'], ['🎵 Musik', 'menu:musik']] },
+  'menu:spiele': { text: '🎮 Spiele',    knoepfe: [['🎲 Würfeln', 'aktion:wuerfeln'], ['⬅️ Zurück', 'menu:start']] },
+  'menu:musik':  { text: '🎵 Musik',     knoepfe: [['📻 Radio', 'aktion:radio'], ['⬅️ Zurück', 'menu:start']] }
+}
+
+async function zeigeMenue(sock, jid, id) {
+  const menue = MENUES[id] ?? MENUES['menu:start']
+  await sock.sendMessage(jid, {
+    text: menue.text,
+    footer: 'Onimai',
+    interactiveButtons: menue.knoepfe.map(([text, ziel]) => knopf('quick_reply', { display_text: text, id: ziel }))
+  })
+}
+
+sock.ev.on('messages.upsert', async ({ messages, type }) => {
+  if (type !== 'notify') return
+  for (const msg of messages) {
+    if (msg.key.fromMe || !msg.key.remoteJid) continue
+    const auswahl = auswahlLesen(msg.message)                 // aus „Auswertung der Antworten“
+    if (auswahl?.startsWith('menu:')) await zeigeMenue(sock, msg.key.remoteJid, auswahl)
+    else if (auswahl === 'aktion:wuerfeln') {
+      await sock.sendMessage(msg.key.remoteJid, { text: `🎲 ${1 + Math.floor(Math.random() * 6)}` })
+    }
+  }
+})
+```
+
+```ts
+// TypeScript
+type Menue = { text: string, knoepfe: Array<[text: string, ziel: string]> }
+
+const MENUES: Record<string, Menue> = {
+  'menu:start':  { text: '🌸 Hauptmenü', knoepfe: [['🎮 Spiele', 'menu:spiele'], ['🎵 Musik', 'menu:musik']] },
+  'menu:spiele': { text: '🎮 Spiele',    knoepfe: [['🎲 Würfeln', 'aktion:wuerfeln'], ['⬅️ Zurück', 'menu:start']] },
+  'menu:musik':  { text: '🎵 Musik',     knoepfe: [['📻 Radio', 'aktion:radio'], ['⬅️ Zurück', 'menu:start']] }
+}
+
+async function zeigeMenue(sock: WASocket, jid: string, id: string): Promise<void> {
+  const menue = MENUES[id] ?? MENUES['menu:start']
+  await sock.sendMessage(jid, {
+    text: menue.text,
+    footer: 'Onimai',
+    interactiveButtons: menue.knoepfe.map(([text, ziel]) => knopf('quick_reply', { display_text: text, id: ziel }))
+  })
+}
+
+function starteMenue(sock: WASocket): void {
+  sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    if (type !== 'notify') return
+    for (const msg of messages) {
+      const chat = msg.key?.remoteJid
+      if (msg.key?.fromMe || !chat) continue
+      const auswahl = auswahlLesen(msg.message)
+      if (auswahl?.startsWith('menu:')) await zeigeMenue(sock, chat, auswahl)
+    }
+  })
+}
+```
+
+### 🧷 Weitere Formen im Code
+
+Für Spezialfälle versteht `sendMessage` außerdem `buttons` (klassisches `buttonsMessage`), `templateButtons`
+(`templateMessage.hydratedTemplate`), `shop`, `collection` und `productList`. Diese älteren bzw. geschäftlichen Formen
+sind im Code vorhanden, aber nicht Teil der Paket-Tests und nicht auf Geräten geprüft.
 
 ---
 
-## 🩷 QR Branding & Update Status
+## 🎵 Sound-Sticker (seit `2.4.0`)
 
-Beim QR-Scan werden Markenzeilen ober- und unterhalb des QR-Codes ausgegeben. Versionen werden dynamisch aus `package.json` gelesen, Update-Status robust verarbeitet und optionaler Wrapper-Kontext aus `@neelegirly/wa-api` dargestellt. Der Boot-Banner zeigt zusätzlich die aktive **WhatsApp-Web-Baseline**.
+Ein Sound-Sticker ist **eine** Nachricht: ein Sticker (WebP) mit eingebettetem Ton (Ogg/Opus). Im Schema heißt das
+`audioStickerMessage` (Feld 134) mit `stickerMessage.audioMessage` (Feld 26).
+
+**Senden** — `sticker` und `audio` zusammen angeben:
+
+```js
+const fs = require('fs')
+
+await sock.sendMessage(jid, {
+  sticker: fs.readFileSync('./sticker.webp'), // WebP, am besten 512 × 512
+  audio: fs.readFileSync('./ton.ogg'),        // muss Ogg/Opus sein
+  emojis: '🔊'                                 // optional; seconds und waveform werden sonst aus der Datei bestimmt
+})
+```
+
+- Der Ton geht immer als `audio/ogg; codecs=opus` mit `ptt: false` raus (mit nur `audio/ogg` bleibt der Sticker laut
+  echten Proben aus Upstream-Issue #2932 stumm). Anderes als Ogg/Opus wird mit Fehler 400 abgelehnt.
+- Die Wellenform (64 Werte) braucht das optionale Paket `audio-decode`; ohne es wird ohne Wellenform gesendet.
+- Über etwa 1 000 000 Byte Ton gibt es eine Warnung (Grenze unbestätigt).
+- Sticker-**Pakete** mit Ton gehen über WhatsApp Web nicht; die Bibliothek sendet einzelne Sound-Sticker.
+- Verhaltensänderung seit `2.4.0`: `{ sticker, audio }` sendet einen Sound-Sticker statt still nur den Sticker.
+
+**Empfangen** — `normalizeMessageContent` packt die Hülle aus; danach ist ein Sound-Sticker ein `stickerMessage`. Den Ton
+liefert `extractStickerAudio`:
+
+```js
+const { extractStickerAudio, downloadContentFromMessage, downloadMediaMessage } = require('@neelegirly/baileys')
+
+sock.ev.on('messages.upsert', async ({ messages }) => {
+  for (const msg of messages) {
+    const teile = extractStickerAudio(msg)                        // ohne Download
+    if (!teile?.isAudioSticker) continue
+    const bild = await downloadMediaMessage(msg, 'buffer', {})    // Sticker-Bild wie bei jedem Sticker
+    const ton = []
+    for await (const chunk of await downloadContentFromMessage(teile.audio, 'audio')) ton.push(chunk)
+    console.log('Sound-Sticker', teile.audio.seconds, 's ·', Buffer.concat(ton).length, 'Byte Ton ·', bild.length, 'Byte Bild')
+  }
+})
+```
+
+Ob ein echter Sound-Sticker auf jedem Gerät mit Ton erscheint, ist **noch nicht belegt**: Die Abnahme-Anleitung
+[`docs/onimai-abnahme-sound-sticker.md`](https://github.com/neelegirly/baileys/blob/main/docs/onimai-abnahme-sound-sticker.md)
+(nur im Repository) enthält die Ergebnistabelle für iPhone, Android, Web und Desktop — sie ist noch leer.
 
 ---
 
-## 🌐 Namespace-Migration
+## 🛰️ Onimai-Versionswächter & ProtoUpdater
+
+WhatsApp nimmt nur aktuelle Web-Client-Versionen an; ältere werden mit **405** abgewiesen. Seit `2.3.2` fragt
+`fetchLatestBaileysVersion()` **WhatsApp Web selbst** (`sw.js`) und den Upstream-Pin gleichzeitig, nimmt die höchste
+plausible Version und nie eine ältere als die mitgelieferte. Ohne Netz bleibt die mitgelieferte Version (`isLatest: false`).
+
+```js
+const { version, isLatest, quelle } = await fetchLatestBaileysVersion({ timeout: 10_000 })
+// quelle: 'whatsapp-web' | 'upstream-pin' | 'eingebaut' — timeout ist eine Gesamtfrist für beide Abrufe
+```
+
+**Onimai ProtoUpdater** (nur im Repository, nicht im npm-Paket): Der Workflow `onimai-protoupdater.yml` prüft täglich die
+WhatsApp-Web-Version und das Schema und öffnet bei einer neuen Version einen Pull Request. Nichts wird zur Laufzeit
+ausgetauscht; veröffentlicht wird nur über `release.yml` per Tag.
+
+```bash
+node scripts/onimai-proto-extract.cjs version
+node scripts/onimai-proto-extract.cjs extract --out /tmp/WAProto.proto --vergleich WAProto/WAProto.proto --bericht /tmp/bericht.md
+node scripts/onimai-proto-generate.cjs            # WAProto/index.js + index.d.ts neu (protobufjs-cli 1.1.3)
+node scripts/onimai-proto-generate.cjs kompat     # nur den Kompatibilitätsblock erneuern
+```
+
+---
+
+## 💖 Message-ID-Anpassung (NEELE)
+
+Dieser Fork erzeugt Message-IDs im **iOS-Stil mit eingebetteter `NEELE`-Signatur** (20 Zeichen). `generateMessageID` und
+`generateMessageIDV2` werden **nie** durch die Upstream-Variante ersetzt.
+
+```js
+const { generateMessageID } = require('@neelegirly/baileys')
+generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
+```
+
+---
+
+## 🧭 Kompatibilität
+
+### Node.js
+
+| | Wert | Quelle |
+|---|---|---|
+| Mindestversion (`engines`) | `node >= 16.0.0` | `package.json` |
+| In CI geprüft | Node **22** und **24** | `.github/workflows/release.yml` (Job „Prüfen“) |
+
+### Paket-Kombinationen
+
+| `@neelegirly/baileys` | `@neelegirly/libsignal` | `@neelegirly/wa-api` | Beleg |
+|---|---|---|---|
+| **`2.5.0`** | **`1.0.37`** | **`1.10.0`** | `CHANGELOG.md` v2.5.0 |
+| `2.3.1` – `2.4.2` | `1.0.35` | – | `CHANGELOG.md` v2.3.1 |
+| `2.3.0` | `1.0.34` | – | `CHANGELOG.md` v2.3.0 |
+| `2.2.31` | `1.0.33` | `1.8.14` | Release Notes 2.2.31 |
+| `2.2.30` | `1.0.33` | `1.8.13` | Release Notes 2.2.30 |
+
+### Geräte und Clients
+
+Für diese Version gab es **keine Gerätetests**. Die Paket-Tests prüfen Aufbau, Kodierung und Verschlüsselung — nicht die
+Anzeige in einer WhatsApp-App. Ein Eintrag steht nur dann auf etwas anderem als *Not Tested*, wenn es einen schriftlichen
+Beleg im Repository gibt.
+
+| Funktion | Android | iOS | WhatsApp Web | Desktop | Quelle |
+|---|---|---|---|---|---|
+| Native-Flow-Knöpfe (`quick_reply`, `cta_url`, `cta_copy`) | Not Tested | Not Tested | Not Tested | Not Tested | CHANGELOG v2.2.32 / v2.2.33: Darstellung am Client prüfen |
+| `single_select`-Liste | Not Tested | Not Tested | Not Tested | Not Tested | CHANGELOG v2.2.32: „keine Zusage, dass iOS Native-Flow-`single_select` … unterstützt“ |
+| Karussell (`cards`) | Not Tested | Not Tested | Not Tested | Not Tested | CHANGELOG v2.2.33: Transporttest ist keine Gerätebestätigung |
+| Klassische Liste (`sections`) | Not Tested | Not Tested | Not Tested | Not Tested | kein Beleg |
+| Sound-Sticker senden/empfangen | Not Tested | Not Tested | Not Tested | Not Tested | `docs/onimai-abnahme-sound-sticker.md`: Ergebnistabelle leer |
+| Sound-Sticker-**Pakete** senden | Unsupported | Unsupported | Unsupported | Unsupported | `docs/onimai-abnahme-sound-sticker.md`: die Bibliothek sendet nur einzelne Sound-Sticker (Upstream-Issue #2932) |
+
+Belegt ist für `2.5.0` nur der **Server-Handshake** mit der neuen Zertifikatsprüfung: echter Handshake gegen WhatsApp, der
+QR wird angeboten; mit falscher Wurzel bricht er mit 400 ab (`CHANGELOG.md` v2.5.0). Das ist kein App- oder Gerätetest.
+
+---
+
+## 🔒 Sicherheit
+
+`2.5.0` behebt die folgenden Upstream-Advisories in unserem Code. **Bitte aktualisieren.**
+
+| Advisory | Schwere | Thema | Stand in `2.5.0` |
+|---|---|---|---|
+| [GHSA-qvv5-jq5g-4cgg](https://github.com/advisories/GHSA-qvv5-jq5g-4cgg) | kritisch | Gefälschte Nachrichten (`messages.upsert`), App-State-Schlüssel und Verläufe von fremden Absendern über Protokoll-Nachrichten | behoben (Upstream 7.0.0-rc12) |
+| [GHSA-xq6x-f65q-gm4j](https://github.com/advisories/GHSA-xq6x-f65q-gm4j) | hoch | Server-Zertifikatskette im Noise-Handshake ungeprüft; `Curve.verify` lieferte `true` bei falscher Signatur | behoben |
+| [GHSA-mpch-h3qj-2v56](https://github.com/advisories/GHSA-mpch-h3qj-2v56) | hoch | Prozessabsturz durch werfende Listener, abgebrochene Downloads, Präsenz ohne Kind | behoben |
+| [GHSA-j837-5w38-8ccf](https://github.com/advisories/GHSA-j837-5w38-8ccf) | mittel | Medien-Download von fremden Hosts, fehlende MAC-Prüfung | behoben |
+| [GHSA-cwvh-p3gm-x27q](https://github.com/advisories/GHSA-cwvh-p3gm-x27q) | mittel | SSRF über die Link-Vorschau | behoben |
+| [GHSA-6v5f-rv4q-qmqr](https://github.com/advisories/GHSA-6v5f-rv4q-qmqr) | niedrig | Pfade außerhalb des Auth-Ordners | behoben |
+| [GHSA-mchp-4q3r-rw7m](https://github.com/advisories/GHSA-mchp-4q3r-rw7m) | — | Retry-Receipts | **kein Code-Fix in dieser Version** — siehe unten |
+
+Dazu hängt `2.5.0` an `@neelegirly/libsignal` **1.0.37**: strengere MAC-Länge, keine Sitzungsschlüssel in Logs.
+
+### ⚠️ `getMessage` selbst filtern (GHSA-mchp-4q3r-rw7m)
+
+Der interne Cache für Retry-Antworten enthielt hier schon immer nur **eigene gesendete** Nachrichten. Wer aber
+`getMessage` setzt und darin auch **empfangene** Nachrichten liefert, muss selbst auf eigene Nachrichten (`key.fromMe`)
+filtern:
+
+```js
+const sock = makeWASocket({
+  auth: state,
+  getMessage: async (key) => {
+    const gespeichert = await meinSpeicher.lade(key.remoteJid, key.id) // eigene Ablage, liefert eine WAMessage
+    if (!gespeichert?.key?.fromMe) return undefined                    // nur EIGENE Nachrichten erneut ausliefern
+    return gespeichert.message ?? undefined
+  }
+})
+```
+
+### 🔧 Neue Hilfsfunktionen
+
+| Export | Wofür |
+|---|---|
+| `verifyNoiseCertificateChain(certChain, serverStaticKey, root?)` | prüft die Zertifikatskette des Handshakes (wirft bei Fehler) |
+| `isWhatsAppMediaHost(host)` | `true` nur für WhatsApp-Medien-Hosts |
+| `assertPublicHttpUrl(url)` | wirft, wenn eine http(s)-Adresse nicht nur auf öffentliche Adressen auflöst |
+
+> [!CAUTION]
+> **`noiseCertificateRoot` nur für Tests und Spezialfälle.** Die Socket-Option
+> `noiseCertificateRoot?: { publicKey: Uint8Array, serial?: number }` ersetzt die feste WhatsApp-Wurzel der
+> Zertifikatsprüfung (z. B. für einen lokalen Test-Server). Im normalen Betrieb **nicht setzen** — weglassen oder `null`
+> heißt: feste WhatsApp-Wurzel.
+
+---
+
+## 🔁 Migration von `2.4.x` auf `2.5.0`
+
+Bestehende Sitzungen und Auth-Ordner bleiben unverändert, die Exporte behalten ihre Namen. Geändert hat sich, **was als
+gültig gilt**:
+
+| Bereich | Bisher | Ab `2.5.0` |
+|---|---|---|
+| Handshake | nur Seriennummer des Zwischenzertifikats geprüft | ganze Kette mit Signaturen; falsche Wurzel → Abbruch mit 400 |
+| `Curve.verify` | `true` bei falscher, wohlgeformter Signatur | `false` |
+| Stanza-Listener wirft | konnte Verbindung/Prozess beenden | wird geloggt; ein synchron werfender Listener stoppt wie bei Node üblich nur die nach ihm registrierten Listener desselben Ereignisses |
+| Medien `directPath` | beliebig | muss mit genau einem `/` beginnen, sonst 400 (leerer `directPath` liefert wie bisher nur den Host) |
+| Medien `url` aus der Nachricht | jede Adresse | nur `https://*.whatsapp.net` ohne Port/Zugangsdaten; eigener Host über Option `host` |
+| Weiterleitungen beim Download | unbegrenzt | nur https, selber Host oder WhatsApp-Medien-Host, höchstens 5; `Authorization`/`Cookie`/`Proxy-Authorization` nie an fremde Ursprünge |
+| Volle Medien-Downloads | ohne MAC-Prüfung | Fehler `Media MAC mismatch` bzw. `Media file is truncated or malformed`; Teil-Downloads (`startByte`/`endByte`, eigener `Range`-Header) ohne Prüfung |
+| Abgelaufene Medien (404/410) | Neu-Anforderung beim Handy | unverändert |
+| Link-Vorschau | `link-preview-js` holte selbst | Baileys holt Seite (max. 2 MiB), Weiterleitungen (max. 5) und Bild; private Ziele → einfach keine Vorschau, kein Fehler |
+| Sender-Key-Gruppen-IDs | beliebige Zeichenkette | nur Gruppen-/Broadcast-JID |
+| `useMultiFileAuthState` Dateinamen | `/` → `__`, `:` → `-` | zusätzlich `\` → `__` |
+
+**Aus früheren Versionen (falls du von `2.3.x` kommst):**
+
+- `2.4.0`: `{ sticker, audio }` sendet einen Sound-Sticker; `HistorySyncType` liegt unter `proto.Message.HistorySyncType`
+  (alter Pfad bleibt als Alias); `pollCreationMessageV5` ist Feld 111 — `getPollCreationMessage(msg)` liest alle Versionen;
+  `CarouselCardType` hat neue Bedeutungen (kein Alias).
+- `2.3.0`: `audio-decode` und `cache-manager` sind optionale Peer-Abhängigkeiten.
+
+**Von `@whiskeysockets/baileys`:**
 
 ```diff
 - import makeWASocket from '@whiskeysockets/baileys'
 + import makeWASocket from '@neelegirly/baileys'
 ```
 
----
-
-## 🛡️ Onimai-Versionswächter & ProtoUpdater (ab `2.3.2`)
-
-WhatsApp nimmt nur aktuelle Web-Client-Versionen an. Ältere werden mit **405** abgewiesen, dann hängt jede Sitzung fest.
-Seit `2.3.2` holt `fetchLatestBaileysVersion()` die Version direkt bei **WhatsApp Web** (`sw.js`) und nimmt nie eine
-ältere als die mitgelieferte:
-
-```js
-const { default: makeWASocket, fetchLatestBaileysVersion } = require('@neelegirly/baileys')
-
-const { version, isLatest, quelle } = await fetchLatestBaileysVersion({ timeout: 10_000 })
-// quelle: 'whatsapp-web' | 'upstream-pin' | 'eingebaut'
-const sock = makeWASocket({ version /* , auth, logger, … */ })
-```
-
-Tipp: Bei `connection.update` mit Statuscode **405** die Version neu holen und neu verbinden.
-`@neelegirly/wa-api` macht das automatisch.
-
-**Onimai ProtoUpdater** (nur im Repository, nicht im npm-Paket):
-
-```bash
-node scripts/onimai-proto-extract.cjs version
-node scripts/onimai-proto-extract.cjs extract --out /tmp/WAProto.proto --vergleich WAProto/WAProto.proto --bericht /tmp/bericht.md
-```
-
-Der Workflow `onimai-protoupdater.yml` prüft täglich und öffnet bei einer neuen WhatsApp-Web-Version einen Pull Request.
-Nichts wird zur Laufzeit ausgetauscht, und veröffentlicht wird nur über `release.yml` per Tag.
-
-Nach einem Schema-Tausch werden `WAProto/index.js` und `index.d.ts` so neu erzeugt (protobufjs-cli 1.1.3, danach die
-Onimai-Kompatibilitäts-Aliase für verschobene Pfade):
-
-```bash
-node scripts/onimai-proto-generate.cjs            # lädt protobufjs-cli@1.1.3 über npx
-node scripts/onimai-proto-generate.cjs kompat     # nur den Kompatibilitätsblock erneuern
-```
+Der Fork weicht strukturell ab (eigener `Store`-Layer, `Socket/registration`, `WASignalGroup`, NEELE-Message-IDs); Code für
+Upstream `7.x` mit Rust-Kern ist hier nicht 1:1 übertragbar.
 
 ---
 
-## 🎵 Sound-Sticker (ab `2.4.0`)
+## 🧱 Architektur
 
-Ein Sound-Sticker ist **eine** Nachricht: ein Sticker (WebP) mit eingebettetem Ton (Ogg/Opus), nicht Sticker plus
-Sprachnachricht. Im Schema heißt das `audioStickerMessage` (Feld 134) mit `stickerMessage.audioMessage` (Feld 26).
-
-**Senden** — einfach `sticker` und `audio` zusammen angeben:
-
-```js
-const fs = require('fs')
-
-await sock.sendMessage(jid, {
-    sticker: fs.readFileSync('./sticker.webp'),   // WebP, am besten 512 × 512
-    audio: fs.readFileSync('./ton.ogg'),          // muss Ogg/Opus sein
-    emojis: '🔊'                                   // optional; seconds und waveform werden sonst aus der Datei bestimmt
-})
+```text
+@neelegirly/libsignal        ← Signal-Protokoll-Krypto
+        ↓
+@neelegirly/baileys          ← dieser Fork · Socket, Events, Messaging
+        ↓
+@neelegirly/wa-api           ← Multi-Session-Wrapper (Lifecycle, QR, Update Notify)
+        ↓
+App (z. B. von PM2 verwaltet)
 ```
 
-- Der Ton geht immer als `audio/ogg; codecs=opus` mit `ptt: false` raus. Mit nur `audio/ogg` bleibt der Sticker laut
-  echten Proben (Upstream-Issue #2932) stumm. Anderes als Ogg/Opus wird mit Fehler 400 abgelehnt.
-- Die Wellenform (64 Werte) braucht das optionale Paket `audio-decode`. Fehlt es, wird der Sticker ohne Wellenform
-  gesendet (mit Warnung im Log).
-- Über etwa 1 000 000 Byte Ton gibt es eine Warnung; die Grenze ist noch unbestätigt.
-- Sticker-Pakete mit Ton gehen über WhatsApp Web nicht.
-- Bisher wurde bei `{ sticker, audio }` still nur der Sticker gesendet. Ab 2.4.0 wird daraus ein Sound-Sticker.
+> **PM2-Regel:** `@neelegirly/wa-api` verwaltet Sitzungen intern. PM2 startet nur **die App**, nicht einen Prozess je Sitzung.
 
-**Empfangen** — `normalizeMessageContent` packt die Hülle aus, ein Sound-Sticker ist danach ein `stickerMessage`.
-Bestehende Sticker-Verarbeitung funktioniert also weiter. Den Ton holst du dir mit `extractStickerAudio`:
+### 🔢 Zwei Versionsnummern
 
-```js
-const { extractStickerAudio, downloadContentFromMessage, downloadMediaMessage } = require('@neelegirly/baileys')
+| Nummer | Beispiel | Bedeutung |
+| --- | --- | --- |
+| **Fork-Version** | `2.5.0` | npm-Version dieses Pakets — eigenes Schema, **nicht** die Upstream-Baileys-Version. |
+| **WhatsApp-Web-Version** | `2.3000.…` | Client-Version im Handshake, zur Laufzeit über `fetchLatestBaileysVersion()` aktuell gehalten. |
 
-sock.ev.on('messages.upsert', async ({ messages }) => {
-    for (const msg of messages) {
-        const teile = extractStickerAudio(msg)          // ohne Download
-        if (!teile?.isAudioSticker) continue
-        const bild = await downloadMediaMessage(msg, 'buffer', {})   // das Sticker-Bild wie bei jedem Sticker
-        const ton = []
-        for await (const chunk of await downloadContentFromMessage(teile.audio, 'audio')) ton.push(chunk)
-        console.log('Sound-Sticker', teile.audio.seconds, 's', Buffer.concat(ton).length, 'Byte Ton', bild.length, 'Byte Bild')
-    }
-})
-```
+### 🩷 QR Branding & Update-Status
 
-Ob ein echter Sound-Sticker genau in dieser Form ankommt und auf allen Geräten mit Ton erscheint, prüft die Abnahme in
-`docs/onimai-abnahme-sound-sticker.md` (nur im Repository).
+Beim QR-Scan erscheinen Markenzeilen ober- und unterhalb des QR-Codes. Versionen werden aus `package.json` gelesen, der
+Update-Status robust verarbeitet und optionaler Kontext aus `@neelegirly/wa-api` angezeigt. Der Boot-Banner zeigt die
+aktive WhatsApp-Web-Version.
 
-## 📝 Release Notes `2.4.2`
+---
 
-- 🖼️ Nur Beschreibung: ein Kopfbild statt drei (die anderen zieren jetzt libsignal und wa-api), neue Übersicht
-  [„Neu in 2.4“](#-neu-in-24), Links zu den Schwesterpaketen. Kein Code geändert.
+## 📝 Release Notes
 
-## 📝 Release Notes `2.4.1`
+Alle Details stehen im **[CHANGELOG.md](https://github.com/neelegirly/baileys/blob/main/CHANGELOG.md)** und unter
+**[GitHub Releases](https://github.com/neelegirly/baileys/releases)**.
 
-- 🖼️ Nur Beschreibung: neue Bilder im Kopf, Badges zeigen die aktuellen npm-Versionen und WhatsApp Web `2.3000.1056665813`,
-  Installationsbefehle und Companion-Stack auf `2.4.1`. Kein Code geändert.
+| Version | Highlights |
+|---|---|
+| **`2.5.0`** | 🛡️ Sicherheitskorrekturen aus WhiskeySockets 7.0.2 + Stabilität aus 7.1.1, libsignal `1.0.37`, `noiseCertificateRoot` |
+| `2.4.2` / `2.4.1` | 🖼️ nur Beschreibung (Bilder, Badges) — kein Code geändert |
+| `2.4.0` | 🧬 WAProto `2.3000.1056665813`, 🎵 Sound-Sticker, 📊 Umfragen V5/V6, 👤 `fetchStatus` mit `state`, gehärteter Dekoder |
+| `2.3.2` | 🛰️ Onimai-Versionswächter (WhatsApp Web + Upstream-Pin, Feld `quelle`), 🧬 Onimai ProtoUpdater |
+| `2.3.1` | 🔐 libsignal `1.0.35`: Event-Loop wird beim Durchprobieren vieler Sitzungen freigegeben |
+| `2.3.0` | 📦 schlanker (128 → 101 Pakete), sauberer Verbindungsabbau, `makeReconnectBackoff()`, 48 Tests |
+| `2.2.33` | 🎠 rohes Karussell bleibt unverpackt |
+| `2.2.32` | 💬 `prepareInteractiveMessageForMd` |
+| `2.2.31` | 🔁 „Warte auf diese Nachricht“: Gerät beim Entschlüsseln erhalten, Retry repariert, Multi-Buttons ohne patch-package |
+| `2.2.30` | 🔧 `fetchLatestWaWebVersion()` repariert, LICENSE mit Upstream-Copyright |
 
-## 📝 Release Notes `2.4.0`
+---
 
-- 🧬 WAProto aus WhatsApp Web `2.3000.1056665813` (857 Typen, 280 neu), erzeugt mit protobufjs-cli 1.1.3 über
-  `scripts/onimai-proto-generate.cjs`. Alte Pfade (`Message.HistorySyncNotification.HistorySyncType`,
-  `Message.PollCreationMessage.PollType`, `Message.BotFeedbackMessage`) bleiben als Alias.
-- 🛡️ Dekoder mit Tiefengrenze wie protoc (tiefe Zitatketten ab der 34. Ebene abgelehnt statt Stack-Überlauf),
-  Bereichsprüfungen und `__proto__`-Schutz; `protobufjs` ab `^7.6.6`.
-- 🎵 Sound-Sticker senden (`{ sticker, audio }`) und empfangen (`extractStickerAudio`), siehe oben.
-- 📊 Umfragen V5 (jetzt Feld 111) und V6 gehen beim Normalisieren nicht mehr verloren; neu `getPollCreationMessage`.
-- 👤 `fetchStatus`: kein 01.01.1970 mehr, Fehler je Nutzer, neues Feld `state`.
-- 🔧 Medien-Upload wartet, bis die verschlüsselte Datei fertig geschrieben ist; Wellenform von Sprachnachrichten auch
-  mit `seconds`.
-- ⚠️ Karussell: `CarouselCardType` hat im neuen Schema andere Bedeutungen (`UNKNOWN`, `HSCROLL_CARDS`,
-  `ALBUM_IMAGE`). Details im CHANGELOG.
+## 🔗 Links
 
-## 📝 Release Notes `2.3.2`
+- 📦 npm: [@neelegirly/baileys](https://www.npmjs.com/package/@neelegirly/baileys) ·
+  [@neelegirly/libsignal](https://www.npmjs.com/package/@neelegirly/libsignal) ·
+  [@neelegirly/wa-api](https://www.npmjs.com/package/@neelegirly/wa-api)
+- 🐙 GitHub: [neelegirly/baileys](https://github.com/neelegirly/baileys) ·
+  [Issues](https://github.com/neelegirly/baileys/issues) ·
+  [Releases](https://github.com/neelegirly/baileys/releases)
+- 🌸 Onimai: [https://onimai.eu](https://onimai.eu)
 
-- 🛡️ Versionswächter: WhatsApp Web (`sw.js`) und Upstream-Pin parallel, höchste plausible Version, Feld `quelle`.
-- 📦 Mitgelieferte Version `2.3000.1056633114` (statt der abgelaufenen `2.3000.1043857760`).
-- 🧬 Onimai ProtoUpdater: Extraktor, Schema-Prüfung, Vergleichsbericht und täglicher Workflow mit Pull Request.
-- 🎵 Belegt aus WhatsApp Web: Sound-Sticker = `Message.audioStickerMessage` (134) + `StickerMessage.audioMessage` (26).
-  Schema-Tausch folgt in `2.4.0`.
+---
 
-## 📝 Release Notes `2.3.1`
+## ⚖️ Lizenz & Attribution
 
-- **libsignal 1.0.35:** Beim Durchprobieren vieler Sitzungen (z. B. „Bad MAC“ gegen einen Datensatz mit
-  Tausenden Sitzungen) gibt die Entschlüsselung den Event-Loop regelmäßig frei. Gemessen über
-  `decryptMessage` mit 2 850 Sitzungen: längste Blockade 1,8–2,2 s → 43–54 ms. Andere Sitzungen und Timer
-  laufen in der Zwischenzeit weiter.
-- Sonst keine Änderung an Code, API oder Abhängigkeiten.
+**MIT** — siehe [LICENSE](https://github.com/neelegirly/baileys/blob/main/LICENSE).
 
-## 📝 Release Notes `2.3.0`
+> Copyright (c) 2025 Rajeh Taher/WhiskeySockets  (Baileys, upstream)
+> Copyright (c) 2025 Neele Girl                 (@neelegirly/baileys, fork)
+>
+> This project is a fork of Baileys (https://github.com/WhiskeySockets/Baileys)
+> and contains substantial portions of that software. The upstream copyright
+> notice above is retained as required by the MIT license.
 
-Schlanker und robuster bei mehreren Sitzungen – ohne API-Bruch:
+Danke an **[WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys)** (MIT) für die Grundlage. 🌸
 
-- **Weniger Abhängigkeiten:** `futoin-hkdf`, `uuid`, `node-cache`, `libphonenumber-js` und `lodash` entfernt
-  (wurden nicht oder nur für `chunk` gebraucht); `audio-decode` und `cache-manager` sind jetzt optionale
-  Peer-Abhängigkeiten (siehe [Optionale Pakete](#optionale-pakete-ab-230)). Frische Produktivinstallation:
-  128 → 101 Pakete, `node_modules` 72 → 25 MB.
-- **Sauberer Verbindungsabbau:** `end()` beendet wartende Abfragen sofort (statt bis zu 60 s Timer),
-  schließt die selbst erzeugten Caches samt Prüf-Intervallen und bricht Retry-/Sync-Timer ab.
-- **Eine kaputte Sitzung reißt keine andere mit:** Ein werfender `connection.update`-Listener beendet beim
-  Schließen nicht mehr den ganzen Prozess.
-- **Neu:** `makeReconnectBackoff()` für Wiederverbindungen mit wachsender Wartezeit (opt-in).
-- WhatsApp-Web-Version bleibt bei der bewährten `2.3000.1043857760`.
-- 48 Tests (`npm test`, Node-Testrunner, nur Fixtures – keine WhatsApp-Verbindung).
-
-## 📝 Release Notes `2.2.33`
-
-`patchMessageForMdIfRequired` erhält jetzt die vom Aufrufer übergebene rohe
-`interactiveMessage.carouselMessage`-Struktur. Der bisherige automatische
-View-once-Patch für einzelne Karten wird nicht mehr auf rohe Karussells
-angewendet. Bereits ausdrücklich umhüllte Nachrichten bleiben erhalten;
-einzelne interaktive Karten, Listen und Templates behalten ihren bisherigen
-MD-Patch. Die Darstellung der verwendeten Knöpfe muss weiterhin auf den
-jeweiligen WhatsApp-Clients geprüft werden.
-
-## 📝 Release Notes `2.2.32`
-
-`prepareInteractiveMessageForMd(message)` ergänzt für eine interaktive Karte
-genau einen Multi-Device-Umschlag mit `deviceListMetadataVersion: 2`. Ein
-vorhandener View-once-Umschlag bleibt erhalten. GIF/Video im Header, Text,
-Knöpfe und Zitat bleiben gemeinsam in einer Nachricht. Der Helper sendet
-nichts selbst und verändert weder Socket-Verbindungen noch Konten.
-
-```js
-const { prepareInteractiveMessageForMd, generateWAMessageFromContent } = require('@neelegirly/baileys')
-// card: vorhandenes { interactiveMessage: { header, body, footer, nativeFlowMessage } }
-const msg = generateWAMessageFromContent(jid, prepareInteractiveMessageForMd(card), {
-  userJid: sock.user.id
-})
-await sock.relayMessage(jid, msg.message, { messageId: msg.key.id })
-```
-
-Für eine GIF-Karte mit direkten Auswahlknöpfen `quick_reply` verwenden.
-`single_select` ist ein anderer Knopftyp; der Helper macht ihn nicht durch
-einen Umschlag automatisch auf jedem iOS-/Android-Client sichtbar. Die
-Darstellung muss auf den verwendeten WhatsApp-Clients geprüft werden.
-Es gibt keine automatische Umstellung vorhandener Nachrichten.
-
-## 📝 Release Notes `2.2.31`
-
-- 🔐 **„Warte auf diese Nachricht“: Gerät beim Entschlüsseln erhalten.** Sessions von Zweitgeräten (WhatsApp Web/Desktop) landeten im Datensatz des Handys, der Bot verschlüsselte ans Handy danach mit dem falschen Schlüssel.
-- 🔁 **Retry repariert.** Neuzustellung an die echte Geräteadresse (vorher eine erfundene `<lid>@s.whatsapp.net`), beide Adressen (LID + Nummer) frisch, Schlüssel direkt aus der Retry-Anfrage (portiert aus WhiskeySockets 7.0.0-rc14, MIT), Logzeile `[ONIMAI retry]`.
-- 🗝️ **Signal-Sessions:** kein Ersatz durch fremde Geräte, max. 40 Sessions je Datensatz, keine ~200 Lesezugriffe je Nachricht mehr.
-- 🧩 **Multi-Buttons / Native Flow / Carousel** und **Umfrage-Stimmen** ohne patch-package.
-- 🧷 NEELE-Message-IDs, QR/Pairing, Store, Auth-Helfer unverändert. Details: `CHANGELOG.md`.
-- 🔗 Companion-Stack: `2.2.31 / 1.8.14 / 1.0.33`.
-
-## 📝 Release Notes `2.2.30`
-
-- 🔧 **`fetchLatestWaWebVersion()` repariert.** Die Guard-Zeile las `match?.match[1]` statt `match?.[1]` und warf dadurch **bei jedem Aufruf** einen `TypeError`, der im `catch` verschwand. Die Funktion fiel deshalb *immer* still auf die eingebaute Baseline zurück und meldete `isLatest: false` — sie hat nie funktioniert. Jetzt liefert sie die echte Live-Version von `web.whatsapp.com/sw.js`.
-- 📌 **WA-Web-Baseline aktualisiert** auf `2.3000.1043857760` (vorher `2.3000.1035194821`). Das ist nur der Offline-Notnagel: `fetchLatestBaileysVersion()` holt die Version weiterhin zur Laufzeit. Greift also, wenn beim Start kein Netz zur Versionsquelle besteht.
-- ⚖️ **LICENSE korrigiert.** Der MIT-Copyright-Vermerk des Upstreams (Rajeh Taher/WhiskeySockets) war entfernt worden — MIT verlangt ihn aber bei substanziellen Teilen. Er steht jetzt wieder drin, neben dem Fork-Copyright.
-- 🏷️ **Klarere Abgrenzung.** README-Kopf, `description` und `contributors` machen unmissverständlich, dass dies ein eigenständiger Fork von Neele Girl ist und **nicht** `WhiskeySockets/Baileys`.
-- 🧷 **Message-ID- und QR-/Pairing-Logik unverändert.** Kein Byte an `generateMessageID` / `generateMessageIDV2` (`NEELE`-Signatur) oder am QR-/Pairing-Flow.
-- 🔗 Companion-Stack: `2.2.30 / 1.8.13 / 1.0.33`.
-
-> **Kein Upstream-Merge.** Dieser Fork weicht strukturell von `WhiskeySockets/Baileys` ab
-> (eigener `Store`-Layer, `Socket/registration`, `WASignalGroup`, eigene Message-IDs; Upstream 7.x
-> setzt inzwischen auf `whatsapp-rust-bridge` und hat `Store` entfernt). Ein mechanischer Merge
-> würde den Fork zerlegen. Der einzige Punkt, der Logins wirklich bricht — die WhatsApp-Web-Version —
-> wird zur Laufzeit self-healing nachgezogen.
+Die Signal-Krypto kommt aus dem eigenen Paket [`@neelegirly/libsignal`](https://www.npmjs.com/package/@neelegirly/libsignal).
+Dessen Grundlage ist libsignal-node — ursprünglich von Open Whisper Systems, weitergeführt von adiwajshing und
+WhiskeySockets (Upstream-Lizenz GPL-3.0). Lizenz und Attribution stehen in jenem Paket.
 
 ---
 
 <div align="center">
-<sub>Made with 🎀 by Neelegirly · Fork von WhiskeySockets/Baileys</sub>
+
+<img src="https://raw.githubusercontent.com/neelegirly/baileys/main/docs/bilder/neele-1.jpg" width="220" alt="Neele · @neelegirly/baileys" />
+
+<sub>🌸 Entwickelt und gepflegt von **Neele** · Powered by **Onimai** · [onimai.eu](https://onimai.eu) 🌸</sub>
+
+<sub>Fork von WhiskeySockets/Baileys · Nicht offiziell mit WhatsApp oder Meta verbunden</sub>
+
 </div>

@@ -66,6 +66,8 @@ export declare function generateThumbnail(file: string, mediaType: 'video' | 'im
 }>
 
 export declare const getHttpStream: (url: string | URL, options?: AxiosRequestConfig & {
+    /** gesetzt: Weiterleitungen nur zu URLs, die diese Funktion erlaubt (höchstens 5), sonst Fehler */
+    isAllowedRedirect?: (url: URL) => boolean
     isStream?: true
 }) => Promise<Readable>
 
@@ -90,9 +92,13 @@ export type MediaDownloadOptions = {
     startByte?: number
     endByte?: number
     options?: AxiosRequestConfig<{}>
+    /** eigener Medien-Host statt des Standard-Hosts (nur wenn du ihn selbst betreibst) */
+    host?: string
 }
 
-export declare const getUrlFromDirectPath: (directPath: string) => string
+export declare const getUrlFromDirectPath: (directPath: string, host?: string) => string
+/** true nur für Hosts unter whatsapp.net (außer dem Platzhalter a.whatsapp.net) */
+export declare const isWhatsAppMediaHost: (host: string) => boolean
 
 export declare const downloadContentFromMessage: ({ mediaKey, directPath, url }: DownloadableMessage, type: MediaType, opts?: MediaDownloadOptions) => Promise<Transform>
 
