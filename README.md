@@ -48,6 +48,10 @@
 
 ## 💎 WHAT'S NEW IN NEELEGIRLY ULTRA
 
+**`@neelegirly/baileys` 2.5.1** behebt das Nachsenden: Seit Anfang Dezember 2026 lehnt WhatsApp eine
+Schlüsselabfrage mit Telefonnummer-Adresse eines LID-Kontakts ab; Empfänger blieben auf „Warte auf diese Nachricht“.
+Die Schlüssel für die Nummer kommen jetzt über die LID, als eigene Sitzung je Adresse (Details: `CHANGELOG.md` v2.5.1).
+
 **`@neelegirly/baileys` 2.5.0** ist ein Sicherheits-Release. Grundlage ist **WhiskeySockets Baileys 7.1.1**; der
 Sicherheitsteil stammt aus **7.0.2** und wurde **von Hand in unseren Code übertragen** — kein Austausch gegen den
 Upstream-Code. Die eigene Versionsnummer `2.5.0` ist unabhängig von der WhiskeySockets-Zählung.
@@ -96,19 +100,19 @@ WhiskeySockets libsignal 6.0.1 mit Sicherheitsfix) · 💌 [`@neelegirly/wa-api`
 
 ```bash
 # npm
-npm install @neelegirly/baileys@2.5.0 @neelegirly/libsignal@1.0.37 --save-exact
+npm install @neelegirly/baileys@2.5.1 @neelegirly/libsignal@1.0.37 --save-exact
 
 # pnpm
-pnpm add @neelegirly/baileys@2.5.0 @neelegirly/libsignal@1.0.37 --save-exact
+pnpm add @neelegirly/baileys@2.5.1 @neelegirly/libsignal@1.0.37 --save-exact
 
 # yarn
-yarn add @neelegirly/baileys@2.5.0 @neelegirly/libsignal@1.0.37 --exact
+yarn add @neelegirly/baileys@2.5.1 @neelegirly/libsignal@1.0.37 --exact
 ```
 
-Für Bots mit mehreren Sitzungen passt dazu **`@neelegirly/wa-api` 1.10.0**:
+Für Bots mit mehreren Sitzungen passt dazu **`@neelegirly/wa-api` 1.10.1**:
 
 ```bash
-npm install @neelegirly/wa-api@1.10.0 --save-exact
+npm install @neelegirly/wa-api@1.10.1 --save-exact
 ```
 
 ### Optionale Pakete
@@ -805,7 +809,8 @@ generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
 
 | `@neelegirly/baileys` | `@neelegirly/libsignal` | `@neelegirly/wa-api` | Beleg |
 |---|---|---|---|
-| **`2.5.0`** | **`1.0.37`** | **`1.10.0`** | `CHANGELOG.md` v2.5.0 |
+| **`2.5.1`** | **`1.0.37`** | **`1.10.1`** | `CHANGELOG.md` v2.5.1 |
+| `2.5.0` | `1.0.37` | `1.10.0` | `CHANGELOG.md` v2.5.0 |
 | `2.3.1` – `2.4.2` | `1.0.35` | – | `CHANGELOG.md` v2.3.1 |
 | `2.3.0` | `1.0.34` | – | `CHANGELOG.md` v2.3.0 |
 | `2.2.31` | `1.0.33` | `1.8.14` | Release Notes 2.2.31 |
@@ -954,7 +959,8 @@ Alle Details stehen im **[CHANGELOG.md](https://github.com/neelegirly/baileys/bl
 
 | Version | Highlights |
 |---|---|
-| **`2.5.0`** | 🛡️ Sicherheitskorrekturen aus WhiskeySockets 7.0.2 + Stabilität aus 7.1.1, libsignal `1.0.37`, `noiseCertificateRoot` |
+| **`2.5.1`** | 📮 Nachsenden wieder zuverlässig: Schlüssel für Nummer-Adressen über die LID, eigene Sitzung je Adresse |
+| `2.5.0` | 🛡️ Sicherheitskorrekturen aus WhiskeySockets 7.0.2 + Stabilität aus 7.1.1, libsignal `1.0.37`, `noiseCertificateRoot` |
 | `2.4.2` / `2.4.1` | 🖼️ nur Beschreibung (Bilder, Badges) — kein Code geändert |
 | `2.4.0` | 🧬 WAProto `2.3000.1056665813`, 🎵 Sound-Sticker, 📊 Umfragen V5/V6, 👤 `fetchStatus` mit `state`, gehärteter Dekoder |
 | `2.3.2` | 🛰️ Onimai-Versionswächter (WhatsApp Web + Upstream-Pin, Feld `quelle`), 🧬 Onimai ProtoUpdater |

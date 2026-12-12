@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.5.1 – 📮 Nachsenden wieder zuverlässig („Warte auf diese Nachricht“)
+
+PATCH, keine API-Änderung.
+
+- **Retry-Schlüsselabruf:** Seit Anfang Dezember 2026 beantwortet WhatsApp eine Schlüsselabfrage, die die
+  Telefonnummer-Adresse eines Kontakts mit LID enthält, als Ganzes mit `bad-request`. Jede Neuzustellung nach einer
+  Retry-Anfrage scheiterte daran; Empfänger blieben auf „Warte auf diese Nachricht“. `assertSessions` holt in diesem
+  Fall zuerst alles ohne diese Nummern und danach die Schlüssel für die Nummern über die LID (wie WhiskeySockets 7),
+  mit Geräteteil. Eingespielt werden sie direkt unter der Nummer, über die der Sendeweg dieses Forks verschlüsselt —
+  als **eigene Sitzung** mit eigenem Einmal-Prekey. Eine Kopie derselben Sitzung unter beiden Adressen würde die Kette
+  spalten (gleicher Zähler zweimal → „Key used already“ beim Empfänger). Eine Sitzung aus dem Schlüsselbündel der
+  Retry-Anfrage bleibt unangetastet; fehlt unter der LID noch jede Sitzung, wird sie ebenfalls frisch geholt, damit
+  `migrateSession` später keine Kopie der Nummer-Sitzung dorthin legt. Passt eine Antwort nicht zur Anfrage, bleibt
+  es beim ursprünglichen Fehler (statt einer Nummer ohne eigene Sitzung). Andere Fehler bleiben unverändert.
+- Neuer Test `tests/retry-lid-keys.test.cjs` (13 Fälle) mit dem echten Signal-Repository auf Absender- und
+  Empfängerseite: abwechselnd über LID und Nummer gesendete Nachrichten an dasselbe Gerät werden alle entschlüsselt,
+  auch nachdem eine Antwort über die LID `migrateSession` ausgelöst hat.
+
 ## v2.5.0 – 🛡️ Sicherheits-Release: Fixes aus WhiskeySockets 7.0.2 + Stabilität aus 7.1.1
 
 - Abhängigkeit `@neelegirly/libsignal` auf `1.0.37` angehoben (veröffentlicht).
