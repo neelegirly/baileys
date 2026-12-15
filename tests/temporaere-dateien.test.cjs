@@ -9,6 +9,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const crypto = require('node:crypto')
+const { Readable } = require('node:stream')
 const { pathToFileURL } = require('node:url')
 const lib = require('../lib')
 const media = require('../lib/Utils/messages-media')
@@ -97,5 +98,32 @@ for (const name of ['prepareStream', 'encryptedStream']) {
 			await media.removeTmpFiles(r.tmpFiles)
 		}
 		assert.deepEqual(liegenGeblieben(), [])
+	})
+}
+
+// `tmp` als Datei scheitert beim Anlegen auch für root (ENOTDIR); ohne Schreibrecht und ohne freie Inodes ist der Ablauf derselbe
+for (const [ziel, jid] of [['Kanal', KANAL], ['Chat', CHAT]]) {
+	test(`${ziel}: lässt sich die temporäre Datei nicht anlegen, wird der Versand abgelehnt statt zu hängen`, async () => {
+		fs.rmSync('tmp', { recursive: true, force: true })
+		fs.writeFileSync('tmp', '')
+		const offen = () => fs.existsSync('/proc/self/fd') ? fs.readdirSync('/proc/self/fd').map((n) => { try { return fs.readlinkSync(`/proc/self/fd/${n}`) } catch { return '' } }).filter((p) => p.startsWith(`${ordner}/eigene`)) : []
+		try {
+			for (const art of Object.keys(INHALT)) {
+				const { voll } = datei(INHALT[art])
+				for (const [quelle, inhalt] of [['Pfad', { url: voll }], ['Buffer', INHALT[art]], ['Strom', { stream: Readable.from([INHALT[art].subarray(0, 50), INHALT[art].subarray(50)]) }]]) {
+					const versand = lib.generateWAMessage(jid, { [art]: inhalt, mimetype: TYP[art] }, { userJid: CHAT, logger: still, upload: async () => assert.fail('nichts hochladen') })
+					let uhr
+					const frist = new Promise((resolve) => { uhr = setTimeout(resolve, 3000, 'hängt') })
+					assert.equal(await Promise.race([versand.then(() => 'gesendet', (fehler) => fehler.code), frist]), 'ENOTDIR', `${art} aus ${quelle}`)
+					clearTimeout(uhr)
+				}
+				assert.ok(fs.readFileSync(voll).equals(INHALT[art]), `${art}: eigene Datei unverändert`)
+			}
+			for (let i = 0; i < 100 && offen().length; i++) await new Promise((resolve) => setTimeout(resolve, 10))
+			assert.deepEqual(offen(), [], 'keine Quelldatei bleibt offen')
+		}
+		finally {
+			fs.rmSync('tmp')
+		}
 	})
 }
