@@ -49,7 +49,7 @@
 ## 💎 WHAT'S NEW IN NEELEGIRLY ULTRA
 
 **`@neelegirly/baileys` 2.6.0** ordnet Nummern bei eigenen Nachrichten der richtigen LID zu, verschickt auch dann, wenn
-einzelne Geräte abgelehnt werden, und `requestPairingCode` wirft, wenn WhatsApp die Anfrage ablehnt. Mindestens Node 20
+einzelne Geräte abgelehnt werden, und `requestPairingCode` wirft, wenn WhatsApp die Anfrage ablehnt. Mindestens Node 20.3
 (Details: `CHANGELOG.md` v2.6.0).
 
 **`@neelegirly/baileys` 2.5.1** behebt das Nachsenden: Seit Anfang Dezember 2026 lehnt WhatsApp eine
@@ -806,7 +806,7 @@ generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
 
 | | Wert | Quelle |
 |---|---|---|
-| Mindestversion (`engines`) | `node >= 20.0.0` | `package.json` |
+| Mindestversion (`engines`) | `node >= 20.3.0` | `package.json` |
 | In CI geprüft | Node **22** und **24** | `.github/workflows/release.yml` (Job „Prüfen“) |
 
 ### Paket-Kombinationen

@@ -51,7 +51,7 @@ geprüft und von Hand übertragen. Getestet gegen eine lokale WhatsApp-Attrappe 
 - `@neelegirly/libsignal` `1.0.38`: gleicher Code, Lizenzangabe dort auf GPL-3.0 berichtigt.
 
 ### 🧩 Sonstiges
-- `engines.node` ist jetzt `>=20.0.0`: Schon `lru-cache` 11 verlangt das, die bisherige Angabe 16 stimmte nicht.
+- `engines.node` ist jetzt `>=20.3.0`: Schon `lru-cache` 11 verlangt das, die bisherige Angabe 16 stimmte nicht. Die 3 kommt von `AbortSignal.any` beim Medien-Download.
 - Neuer Test `tests/upstream-7-2-2.test.cjs` (27 Fälle). Alle Tests laufen unter Node 20, 22 und 24.
 
 ### Bewusst nicht übernommen
