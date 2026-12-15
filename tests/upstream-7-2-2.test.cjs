@@ -141,6 +141,53 @@ test('Nachlieferung: nach jedem Paket das nächste anfragen, bis die Ende-Meldun
 	await t.stop()
 })
 
+test('Nachlieferung: scheitert die Anfrage, wächst der Abstand bis 30 s; nach Erfolg und Ende beginnt er von vorn', async (tt) => {
+	const t = await start({ nachlieferungFertig: false })
+	const vorschau = () => t.server.sende({ tag: 'ib', attrs: { from: S }, content: [{ tag: 'offline_preview', attrs: { count: '9', message: '9' } }] })
+	const anfragen = () => t.server.nodes.filter((n) => n.tag === 'ib' && getBinaryNodeChild(n, 'offline_batch')).length
+	const echt = globalThis.setTimeout
+	const abstaende = []
+	let laeuft = true
+	// nur die Wiederholungen der Nachlieferung abkürzen, ihre gewünschte Dauer mitschreiben
+	globalThis.setTimeout = (f, ms, ...a) => {
+		if (!/requestOfflineBatch/.test(new Error().stack)) return echt(f, ms, ...a)
+		if (!/at promiseTimeout|at delayCancellable/.test(new Error().stack)) { abstaende.push(ms); ms = laeuft ? 1 : 60_000 }
+		return echt(f, ms, ...a)
+	}
+	tt.after(() => { globalThis.setTimeout = echt })
+	const roh = t.sock.ws.socket
+	const senden = roh.send
+	// Die Daten gehen hinaus, damit der Zähler der Verschlüsselung stimmt; gemeldet wird ein Fehler.
+	const kaputt = function (d, cb) { return senden.call(roh, d, () => cb(new Error('Senden gescheitert'))) }
+	roh.send = kaputt
+	vorschau()
+	await warte(() => abstaende.length >= 11, 'elf Wiederholungen')
+	assert.deepEqual(abstaende.slice(0, 11), [100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600, 30000, 30000])
+	laeuft = false
+	const vor = abstaende.length
+	await warte(() => abstaende.length > vor, 'letzter Versuch wartet')
+	const gesendet = anfragen()
+	for (let i = 1; i <= 3; i++) t.server.sende(textKnoten({ from: `${PEER.pn}@${S}`, id: `W${i}`, offline: '0' }))
+	await warte(() => t.server.nodes.filter((n) => n.attrs.id?.startsWith('W')).length >= 1, 'Nachrichten angekommen')
+	await sleep(250)
+	assert.equal(anfragen(), gesendet, 'neue Stanzas ziehen den nächsten Versuch nicht vor')
+	// neue Vorschau: der alte Zähler ist weg, und nach einem Erfolg beginnt der Abstand wieder bei 100 ms
+	abstaende.length = 0
+	vorschau()
+	await warte(() => abstaende.length === 1, 'neuer Anlauf')
+	assert.deepEqual(abstaende, [100])
+	roh.send = senden
+	vorschau()
+	await warte(() => anfragen() === gesendet + 2, 'Anfrage geht wieder hinaus')
+	await sleep(50)
+	assert.deepEqual(abstaende, [100], 'nach Erfolg keine Wiederholung')
+	t.server.sende({ tag: 'ib', attrs: { from: S }, content: [{ tag: 'offline', attrs: { count: '9' } }] })
+	await warte(() => t.updates.some((u) => u.receivedPendingNotifications), 'Ende gemeldet')
+	assert.equal(anfragen(), gesendet + 2)
+	globalThis.setTimeout = echt
+	await t.stop()
+})
+
 test('Präsenz: creds.update ohne Namen sendet keine Präsenz, ein neuer Name schon', async () => {
 	const t = await start()
 	const praesenz = () => t.server.nodes.filter((n) => n.tag === 'presence' && n.attrs.type !== 'unavailable') // „unavailable“ kommt beim Verbinden

@@ -29,7 +29,8 @@ geprüft und von Hand übertragen. Getestet gegen eine lokale WhatsApp-Attrappe 
 
 ### 📥 Empfang
 - Die Retry-Grenze `maxMsgRetryCount` hält jetzt: Der Zähler wurde beim Erreichen gelöscht und begann von vorn.
-- Verpasste Nachrichten werden paketweise bis zur Ende-Meldung nachgefordert (vorher nur das erste Paket).
+- Verpasste Nachrichten werden paketweise bis zur Ende-Meldung nachgefordert (vorher nur das erste Paket). Lässt sich
+  eine Anfrage nicht senden, wächst der Abstand bis zum nächsten Versuch von 0,1 s auf höchstens 30 s.
 - `server_sync` gleicht alle genannten Sammlungen ab, nicht nur die erste.
 - `encrypt`-Meldung ohne `<count>` und Kopplungs-Meldungen vor `primary_hello` lösen keinen Fehler mehr aus.
 - Teil-Download mit `startByte` ohne `endByte` liefert den Rest der Datei.
