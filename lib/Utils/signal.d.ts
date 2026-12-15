@@ -21,6 +21,10 @@ export declare const xmppSignedPreKey: (key: SignedKeyPair) => BinaryNode
 
 export declare const xmppPreKey: (pair: KeyPair, id: number) => BinaryNode
 
+/**
+ * Spielt die Schluessel aller Geraete der Antwort ein. Traegt ein Geraet einen eigenen Fehler, wird er erst danach
+ * geworfen; `error.refusedJids` (nicht aufzaehlbar) nennt die abgelehnten Adressen.
+ */
 export declare const parseAndInjectE2ESessions: (node: BinaryNode, repository: SignalRepository) => Promise<void>
 
 export declare const extractDeviceJids: (result: USyncQueryResultList[], myJid: string, excludeZeroDevices: boolean) => JidWithDevice[]

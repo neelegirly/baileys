@@ -87,11 +87,17 @@ test('parseAndInjectE2ESessions: 205 Geraete in Runden zu 100, alle Felder korre
 	assert.equal(last.session.registrationId, 1204)
 })
 
-test('parseAndInjectE2ESessions: Fehlerknoten bricht vor jedem Einspielen ab', async () => {
+test('parseAndInjectE2ESessions: abgelehntes Geraet — die uebrigen werden eingespielt, danach kommt der Fehler', async () => {
 	const bad = userNode(1)
 	bad.content.push({ tag: 'error', attrs: { code: '404', text: 'not found' } })
-	const node = { tag: 'iq', attrs: {}, content: [{ tag: 'list', attrs: {}, content: [userNode(0), bad] }] }
-	let calls = 0
-	await assert.rejects(parseAndInjectE2ESessions(node, { injectE2ESession: async () => { calls++ } }), /not found/)
-	assert.equal(calls, 0)
+	const node = { tag: 'iq', attrs: {}, content: [{ tag: 'list', attrs: {}, content: [userNode(0), bad, userNode(2)] }] }
+	const jids = []
+	await assert.rejects(parseAndInjectE2ESessions(node, { injectE2ESession: async ({ jid }) => { jids.push(jid) } }), (error) => {
+		assert.match(error.message, /not found/)
+		assert.equal(error.data, 404)
+		assert.deepEqual(error.refusedJids, [bad.attrs.jid])
+		assert.equal(Object.keys(error).includes('refusedJids'), false, 'Adressen nicht in serialisierten Fehlern')
+		return true
+	})
+	assert.deepEqual(jids, [userNode(0).attrs.jid, userNode(2).attrs.jid])
 })
