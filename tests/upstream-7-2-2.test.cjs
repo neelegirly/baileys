@@ -381,6 +381,27 @@ test('Versand Gruppe: abgelehntes Gerät fällt aus, wird nicht als versorgt ver
 })
 
 // ── Nachrichten und Medien ──────────────────────────────────────────────────
+test('Versand Gruppe: scheitert er, bekommt ein neues Gerät den Sender-Key beim nächsten Mal (mit Zwischenspeicher)', async () => {
+	const stellen = stellenVon()
+	const gruppe = '120363000000000002@g.us'
+	const srv = versandServer({ geraete: {}, stellen })
+	const metadata = { id: gruppe, subject: 'Test', addressingMode: 'pn', participants: [{ id: `${PEER.pn}@${S}` }] }
+	let kaputt = false
+	const t = await start({ antworte: srv.antworte, zwischenspeicher: true, config: {
+		cachedGroupMetadata: async () => metadata,
+		patchMessageBeforeSending: (m) => { if (kaputt && m.senderKeyDistributionMessage) throw new Error('Versand gescheitert'); return m }
+	} })
+	await t.sock.relayMessage(gruppe, { conversation: 'eins' }, { messageId: 'Z1' })
+	metadata.participants.push({ id: `${DRITTER.pn}@${S}` })
+	kaputt = true
+	await assert.rejects(t.sock.relayMessage(gruppe, { conversation: 'zwei' }, { messageId: 'Z2' }), /Versand gescheitert/)
+	kaputt = false
+	await t.sock.relayMessage(gruppe, { conversation: 'drei' }, { messageId: 'Z3' })
+	const z3 = await warte(() => t.server.nodes.find((n) => n.tag === 'message' && n.attrs.id === 'Z3'), 'dritte Nachricht')
+	assert.deepEqual(ziele(z3).map((n) => n.attrs.jid), [`${DRITTER.pn}@${S}`])
+	await t.stop()
+})
+
 test('Zitat: Geräteteil in der Adresse ist kein anderer Chat, ein fremder Chat bleibt vermerkt', () => {
 	const zitat = (jid, remoteJid) => lib.generateWAMessageFromContent(jid, { extendedTextMessage: { text: 'x' } }, { userJid: vonMir, quoted: { key: { id: 'Z', remoteJid, fromMe: false }, message: { conversation: 'alt' } } }).message.extendedTextMessage.contextInfo
 	assert.ok(!zitat(`${PEER.pn}@${S}`, `${PEER.pn}:4@${S}`).remoteJid)

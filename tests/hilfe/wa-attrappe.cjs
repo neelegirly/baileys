@@ -146,9 +146,9 @@ const standard = (node) => {
 const offene = new Set()
 /**
  * Startet Attrappe und Socket. `antworte(node, verbindung)` liefert einen Antwortknoten, `null` (keine Antwort) oder
- * `undefined` (Standardantwort). Mit `angemeldet: true` sind Konto und LID gesetzt und die Verbindung ist offen.
+ * `undefined` (Standardantwort). Mit `zwischenspeicher: true` liegt wie in echten Bots ein Zwischenspeicher vor den Schlüsseln. Mit `angemeldet: true` sind Konto und LID gesetzt und die Verbindung ist offen.
  */
-const start = async ({ angemeldet = true, antworte, config = {}, vorbelegt, nachlieferungFertig = true } = {}) => {
+const start = async ({ angemeldet = true, antworte, config = {}, vorbelegt, nachlieferungFertig = true, zwischenspeicher = false } = {}) => {
 	const wss = new WebSocketServer({ host: '127.0.0.1', port: 0 })
 	await once(wss, 'listening')
 	let server
@@ -175,7 +175,7 @@ const start = async ({ angemeldet = true, antworte, config = {}, vorbelegt, nach
 	const warnungen = []
 	const logger = { level: 'silent', child: () => logger, trace () {}, debug () {}, info () {}, warn: (o, m) => warnungen.push(m || o), error: (o, m) => warnungen.push(`${m}: ${o?.err?.stack || o?.error?.stack || ''}`) }
 	const sock = lib.default({
-		auth: { creds, keys },
+		auth: { creds, keys: zwischenspeicher ? lib.makeCacheableSignalKeyStore(keys, logger) : keys },
 		waWebSocketUrl: `ws://127.0.0.1:${wss.address().port}/ws/chat`,
 		noiseCertificateRoot: { publicKey: wurzel.public, serial: 0 },
 		logger,
