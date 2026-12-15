@@ -264,6 +264,19 @@ test('Nummer und LID: widersprüchliche Zuordnung verbindet keine fremden Sitzun
 	await assert.rejects(a.repo.encryptMessage({ jid: LID, data: Buffer.from('x') }))
 })
 
+test('Zweitgerät: seine alte Sitzung unter Gerät 0 wird gefunden, mit einer einzigen Abfrage', async () => {
+	const { a, b, hin, zurueck } = await paar()
+	assert.equal(await hin(PN, 'zwei'), 'zwei')
+	await a.repo.lidMapping.storeLIDPNMappings([{ lid: LID, pn: PN }])
+	const nachricht = await b.repo.encryptMessage({ jid: ICH, data: Buffer.from('vom Zweitgerät') })
+	const abfragen = []
+	const { get } = a.keys
+	a.keys.get = (typ, ids) => { if (typ === 'session') abfragen.push([...ids].sort()); return get(typ, ids) }
+	assert.equal(text(await a.repo.decryptMessage({ jid: `15550100021:5@${S}`, ...nachricht })), 'vom Zweitgerät')
+	assert.deepEqual(abfragen.filter((ids) => ids.length > 1), [['15550100021.0', '15550100021.5', '95300000000021.0', '95300000000021.5']])
+	assert.equal(await zurueck(PN, 'weiter'), 'weiter')
+})
+
 // ── (e) Nachlieferung ───────────────────────────────────────────────────────
 test('Nachlieferung: ein werfender Verarbeiter hält die übrigen Nachrichten nicht auf', async () => {
 	const quelle = fs.readFileSync(path.join(__dirname, '..', 'lib', 'Socket', 'messages-recv.js'), 'utf8')
