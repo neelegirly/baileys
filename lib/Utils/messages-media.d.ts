@@ -79,13 +79,14 @@ type EncryptedStreamOptions = {
 
 export declare const encryptedStream: (media: WAMediaUpload, mediaType: MediaType, { logger, saveOriginalFileIfRequired, opts }?: EncryptedStreamOptions) => Promise<{
     mediaKey: Buffer
-    encWriteStream: Readable
-    bodyPath: string | undefined
+    encFilePath: string
+    originalFilePath: string | undefined
+    /** files created by this call; the caller removes exactly these after the upload */
+    tmpFiles: string[]
     mac: Buffer
     fileEncSha256: Buffer
     fileSha256: Buffer
     fileLength: number
-    didSaveToTmpPath: boolean
 }>
 
 export type MediaDownloadOptions = {
