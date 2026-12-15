@@ -30,6 +30,9 @@ export declare const MAX_SYNC_ATTEMPTS: 2
 
 export declare const isMissingKeyError: (error: any) => boolean
 
+/** false if the stored hash does not match the stored entries (versions up to 2.5.1 caused this after a REMOVE) */
+export declare const isConsistentLTHashState: (state: LTHashState) => Promise<boolean>
+
 export declare const isAppStateSyncIrrecoverable: (error: any, attempts: number) => boolean
 
 export declare const encodeSyncdPatch: ({ type, index, syncAction, apiVersion, operation }: WAPatchCreate, myAppStateKeyId: string, state: LTHashState, getAppStateSyncKey: FetchAppStateSyncKey) => Promise<{
@@ -88,8 +91,11 @@ export declare const downloadExternalPatch: (blob: proto.IExternalBlobReference,
 export declare const decodeSyncdSnapshot: (name: WAPatchName, snapshot: proto.ISyncdSnapshot, getAppStateSyncKey: FetchAppStateSyncKey, minimumVersionNumber: number | undefined, validateMacs?: boolean, logger?: ILogger) => Promise<{
     state: LTHashState
     mutationMap: ChatMutationMap
+    /** the entries are usable, but the state does not match the server and must not be stored */
+    isMismatch: boolean
 }>
 
+/** Throws if a patch does not match the state (`error.data.isAppStateMismatch`); fetch a new snapshot then. */
 export declare const decodePatches: (name: WAPatchName, syncds: proto.ISyncdPatch[], initial: LTHashState, getAppStateSyncKey: FetchAppStateSyncKey, options: AxiosRequestConfig<{}>, minimumVersionNumber?: number, logger?: ILogger, validateMacs?: boolean) => Promise<{
     state: LTHashState
     mutationMap: ChatMutationMap

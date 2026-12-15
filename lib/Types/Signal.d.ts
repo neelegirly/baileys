@@ -61,7 +61,10 @@ export type SignalRepository = {
         getLIDForPN(pn: string): Promise<string | null>
         getLIDsForPNs(pns: string[]): Promise<LIDPNMapping[]>
     }
+    /** stores the mapping; from then on both addresses use the same session record. False if `fromJid` has no session. */
     migrateSession(fromJid: string, toJid: string): Promise<boolean>
+    /** existing sessions by signal address; a LID also counts if the same device has a session under its phone number */
+    findSessions?(jids: string[]): Promise<{ [signalAddress: string]: boolean }>
     decryptGroupMessage(opts: DecryptGroupSignalOpts): Promise<Uint8Array>
     processSenderKeyDistributionMessage(opts: ProcessSenderKeyDistributionMessageOpts): Promise<void>
     decryptMessage(opts: DecryptSignalProtoOpts): Promise<Uint8Array>

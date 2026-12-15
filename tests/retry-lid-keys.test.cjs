@@ -17,7 +17,7 @@ const { Curve, signedKeyPair } = require('../lib/Utils/crypto')
 const libsignal = require('@neelegirly/libsignal')
 
 const quelle = fs.readFileSync(path.join(__dirname, '..', 'lib', 'Socket', 'messages-send.js'), 'utf8')
-const start = quelle.indexOf('    const assertSessions = async (jids, force) => {')
+const start = quelle.indexOf('    const existingSessions = async (jids) =>')
 const ende = quelle.indexOf('    /** Send Peer Operation */')
 assert.ok(start > 0 && ende > start, 'assertSessions nicht gefunden')
 const rumpf = quelle.slice(start, ende)

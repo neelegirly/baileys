@@ -10,8 +10,8 @@ import { ILogger } from './logger'
 export declare function makeCacheableSignalKeyStore(store: SignalKeyStore, logger?: ILogger, _cache?: CacheStore): SignalKeyStore
 
 /**
- * Adds DB like transaction capability (https://en.wikipedia.org/wiki/Database_transaction) to the SignalKeyStore,
- * this allows batch read & write operations & improves the performance of the lib
+ * Adds transaction capability to the SignalKeyStore. Every transaction has its own buffer, so a failing one never discards what
+ * other messages stored in the meantime. Throws if storing finally fails.
  * @param state the key store to apply this capability to
  * @param logger logger to log events
  * @returns SignalKeyStore with transaction capability

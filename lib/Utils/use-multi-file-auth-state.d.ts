@@ -1,5 +1,11 @@
 import { AuthenticationState } from '../Types'
 
+/** `creds.json` exists but cannot be used. Nothing was changed on disk; `cause` holds the original error. */
+export declare class AuthFileCorruptError extends Error {
+    path: string
+    constructor(path: string, cause?: unknown)
+}
+
 /**
  * stores the full authentication state in a single folder.
  * Far more efficient than singlefileauthstate

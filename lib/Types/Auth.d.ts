@@ -99,7 +99,11 @@ export type SignalKeyStore = {
 
 export type SignalKeyStoreWithTransaction = SignalKeyStore & {
     isInTransaction: () => boolean
-    transaction<T>(exec: () => Promise<T>): Promise<T>
+    /**
+     * `sender-key-memory` and `app-state-sync-version` are stored only when `exec` succeeds, everything else immediately.
+     * Transactions with the same `lockKey` run one after the other; without one there is no lock.
+     */
+    transaction<T>(exec: () => Promise<T>, lockKey?: string): Promise<T>
 }
 
 export type TransactionCapabilityOptions = {
