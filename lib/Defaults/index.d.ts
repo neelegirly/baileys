@@ -66,3 +66,9 @@ export declare const DEFAULT_CACHE_TTLS: {
     CALL_OFFER: number
     USER_DEVICES: number
 }
+
+/** Groesse eines Pakets bei der Nachlieferung verpasster Nachrichten (offline_batch) */
+export declare const OFFLINE_BATCH_SIZE = 100
+
+/** Ruhezeit in ms, nach der das naechste Paket angefragt wird */
+export declare const OFFLINE_BATCH_DEBOUNCE_MS = 100

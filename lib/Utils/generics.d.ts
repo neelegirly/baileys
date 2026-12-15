@@ -7,6 +7,8 @@ import { BinaryNode } from '../WABinary'
 export declare const Browsers: BrowsersMap
 
 export declare const getPlatformId: (browser: string) => any
+/** Plattform-Felder einer Pairing-Code-Anfrage; unbekannte App-/OS-Namen fallen auf `Chrome (Mac OS)` zurueck */
+export declare const getPairingCodePlatform: (browser: [string, string, string]) => { id: string; display: string }
 
 export declare const BufferJSON: {
     replacer: (k: any, value: any) => any
