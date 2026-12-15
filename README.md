@@ -48,6 +48,10 @@
 
 ## 💎 WHAT'S NEW IN NEELEGIRLY ULTRA
 
+**`@neelegirly/baileys` 2.6.0** ordnet Nummern bei eigenen Nachrichten der richtigen LID zu, verschickt auch dann, wenn
+einzelne Geräte abgelehnt werden, und `requestPairingCode` wirft, wenn WhatsApp die Anfrage ablehnt. Mindestens Node 20
+(Details: `CHANGELOG.md` v2.6.0).
+
 **`@neelegirly/baileys` 2.5.1** behebt das Nachsenden: Seit Anfang Dezember 2026 lehnt WhatsApp eine
 Schlüsselabfrage mit Telefonnummer-Adresse eines LID-Kontakts ab; Empfänger blieben auf „Warte auf diese Nachricht“.
 Die Schlüssel für die Nummer kommen jetzt über die LID, als eigene Sitzung je Adresse (Details: `CHANGELOG.md` v2.5.1).
@@ -100,13 +104,13 @@ WhiskeySockets libsignal 6.0.1 mit Sicherheitsfix) · 💌 [`@neelegirly/wa-api`
 
 ```bash
 # npm
-npm install @neelegirly/baileys@2.5.1 @neelegirly/libsignal@1.0.37 --save-exact
+npm install @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.37 --save-exact
 
 # pnpm
-pnpm add @neelegirly/baileys@2.5.1 @neelegirly/libsignal@1.0.37 --save-exact
+pnpm add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.37 --save-exact
 
 # yarn
-yarn add @neelegirly/baileys@2.5.1 @neelegirly/libsignal@1.0.37 --exact
+yarn add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.37 --exact
 ```
 
 Für Bots mit mehreren Sitzungen passt dazu **`@neelegirly/wa-api` 1.10.1**:
@@ -802,14 +806,15 @@ generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
 
 | | Wert | Quelle |
 |---|---|---|
-| Mindestversion (`engines`) | `node >= 16.0.0` | `package.json` |
+| Mindestversion (`engines`) | `node >= 20.0.0` | `package.json` |
 | In CI geprüft | Node **22** und **24** | `.github/workflows/release.yml` (Job „Prüfen“) |
 
 ### Paket-Kombinationen
 
 | `@neelegirly/baileys` | `@neelegirly/libsignal` | `@neelegirly/wa-api` | Beleg |
 |---|---|---|---|
-| **`2.5.1`** | **`1.0.37`** | **`1.10.1`** | `CHANGELOG.md` v2.5.1 |
+| **`2.6.0`** | **`1.0.37`** | siehe wa-api | `CHANGELOG.md` v2.6.0 |
+| `2.5.1` | `1.0.37` | `1.10.1` | `CHANGELOG.md` v2.5.1 |
 | `2.5.0` | `1.0.37` | `1.10.0` | `CHANGELOG.md` v2.5.0 |
 | `2.3.1` – `2.4.2` | `1.0.35` | – | `CHANGELOG.md` v2.3.1 |
 | `2.3.0` | `1.0.34` | – | `CHANGELOG.md` v2.3.0 |
@@ -959,7 +964,8 @@ Alle Details stehen im **[CHANGELOG.md](https://github.com/neelegirly/baileys/bl
 
 | Version | Highlights |
 |---|---|
-| **`2.5.1`** | 📮 Nachsenden wieder zuverlässig: Schlüssel für Nummer-Adressen über die LID, eigene Sitzung je Adresse |
+| **`2.6.0`** | 🧭 LID-Zuordnung eigener Nachrichten, Versand trotz abgelehnter Geräte, Kopplung meldet Ablehnungen |
+| `2.5.1` | 📮 Nachsenden wieder zuverlässig: Schlüssel für Nummer-Adressen über die LID, eigene Sitzung je Adresse |
 | `2.5.0` | 🛡️ Sicherheitskorrekturen aus WhiskeySockets 7.0.2 + Stabilität aus 7.1.1, libsignal `1.0.37`, `noiseCertificateRoot` |
 | `2.4.2` / `2.4.1` | 🖼️ nur Beschreibung (Bilder, Badges) — kein Code geändert |
 | `2.4.0` | 🧬 WAProto `2.3000.1056665813`, 🎵 Sound-Sticker, 📊 Umfragen V5/V6, 👤 `fetchStatus` mit `state`, gehärteter Dekoder |

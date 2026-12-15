@@ -1,5 +1,59 @@
 # Changelog
 
+## v2.6.0 – 🧭 LID-Zuordnung, Teilversand und Kopplung: Korrekturen aus WhiskeySockets 7.2.x + eigener Fund
+
+MINOR: keine entfernten Exporte, keine geänderten Signaturen, Sitzungsordner bleiben unverändert. Einige Abläufe
+verhalten sich anders (unten mit „**Anders:**“ markiert). Upstream-Grundlage: WhiskeySockets Baileys 7.2.0–7.2.2, einzeln
+geprüft und von Hand übertragen. Getestet gegen eine lokale WhatsApp-Attrappe (echter Noise-Handshake auf 127.0.0.1),
+**nicht** mit einem echten Konto.
+
+### 🛡️ Sicherheit
+- **LID-Zuordnung eigener Nachrichten (eigener Fund):** Bei Nachrichten, die vom eigenen Handy kommen, gehört
+  `peer_recipient_pn` zum Empfänger. Bisher wurde die Nummer der eigenen LID zugeordnet. Jetzt lernt `sender_pn` nur
+  den Absender und `peer_recipient_pn` nur den Empfänger. Bereits falsch gespeicherte Einträge werden beim Lesen an der
+  Gegenrichtung erkannt, nicht benutzt und neu abgefragt.
+- **GHSA-gr39-hf76-ppfv (LID-Vergiftung über gefälschte Anrufe):** nicht betroffen — Anruf-Angebote speichern hier keine
+  Zuordnung. Ein Test hält das fest.
+- **Abhängigkeiten:** `music-metadata` 11 (Endlosschleife bei präparierten ASF-Dateien; Version 7 hing im Test
+  tatsächlich fest), `axios` ab 1.20.0, `ws` ab 8.23.0. `npm audit --omit=dev`: 0 Funde.
+
+### 📮 Versand
+- **Anders:** Lehnt WhatsApp die Schlüssel **einzelner** Geräte ab, geht die Nachricht an alle übrigen (vorher scheiterte
+  der ganze Versand). Abgelehnte Geräte gelten in Gruppen nicht als versorgt und bekommen den Sender-Key beim nächsten
+  Mal. Sind alle Geräte des Empfängers abgelehnt oder wird die ganze Abfrage abgelehnt (z. B. 429), bleibt es beim
+  Fehler; nichts wird automatisch wiederholt. `parseAndInjectE2ESessions` nennt die Adressen in `error.refusedJids`.
+- Zitate: `contextInfo.remoteJid` nur noch, wenn wirklich aus einem anderen Chat zitiert wird.
+- Upload: Steht ein Upload still (keine Daten abgenommen, keine Antwort), kommt nach `mediaUploadTimeoutMs` (neu,
+  Standard 60 s) der nächste Medien-Host. Langsame, aber laufende Uploads werden nicht abgebrochen.
+- Wellenform kurzer Sprachnachrichten unter Node 24 (fehlte dort, weil `audio-decode` geteilte Puffer falsch liest).
+
+### 📥 Empfang
+- Die Retry-Grenze `maxMsgRetryCount` hält jetzt: Der Zähler wurde beim Erreichen gelöscht und begann von vorn.
+- Verpasste Nachrichten werden paketweise bis zur Ende-Meldung nachgefordert (vorher nur das erste Paket).
+- `server_sync` gleicht alle genannten Sammlungen ab, nicht nur die erste.
+- `encrypt`-Meldung ohne `<count>` und Kopplungs-Meldungen vor `primary_hello` lösen keinen Fehler mehr aus.
+- Teil-Download mit `startByte` ohne `endByte` liefert den Rest der Datei.
+
+### 🔗 Verbindung und Kopplung
+- **Anders:** `requestPairingCode` wartet auf die Antwort von WhatsApp und **wirft** bei Ablehnung (`error.data`, z. B. 429)
+  oder Zeitüberschreitung; die halb gesetzten Zugangsdaten werden zurückgenommen. Wer den Aufruf wiederholt, muss
+  selbst lange genug warten — nicht in einer Schleife anfragen.
+- Unbekannte Browser-/App-Namen werden bei der Code-Anfrage als `Chrome (Mac OS)` gemeldet (neu:
+  `getPairingCodePlatform`); bekannte Namen bleiben.
+- `companion_reg_refresh` erneuert das QR-Geheimnis und den QR.
+- **Anders:** Ein Stream-Fehler **ohne** Code gilt als Verbindungsverlust (408) statt als kaputte Sitzung (500).
+  Gelieferte Codes bleiben unverändert; 516 und Konflikte werden bewusst nicht auf 401 umgebogen.
+- Keine Präsenz mehr ohne Namen.
+
+### 🧩 Sonstiges
+- `engines.node` ist jetzt `>=20.0.0`: Schon `lru-cache` 11 verlangt das, die bisherige Angabe 16 stimmte nicht.
+- Neuer Test `tests/upstream-7-2-2.test.cjs` (27 Fälle). Alle Tests laufen unter Node 20, 22 und 24.
+
+### Bewusst nicht übernommen
+Rust-Kern für Signal, Anrufe mit Ton, Nachrichtenverlauf für neue Gruppenmitglieder, Retry-Antwort mit Grund,
+Neuregistrierung nach abgebrochener Kopplung. Die ersten drei wären eine Umstellung, die letzten beiden brauchen
+einen Test mit echtem Konto.
+
 ## v2.5.1 – 📮 Nachsenden wieder zuverlässig („Warte auf diese Nachricht“)
 
 PATCH, keine API-Änderung.

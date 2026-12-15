@@ -1,6 +1,6 @@
 {
   "hinweis": "Bekannter Upstream-Stand. Die Upstream-Wache meldet alles, was hier fehlt. Nach der Übernahme bzw. bewussten Entscheidung hier eintragen (per Pull Request).",
-  "baileys_release": "v7.1.1",
+  "baileys_release": "v7.2.2",
   "libsignal_tag": "v6.0.1",
   "advisories": {
     "GHSA-qvv5-jq5g-4cgg": "behoben in 2.5.0",
@@ -10,6 +10,7 @@
     "GHSA-j837-5w38-8ccf": "behoben in 2.5.0",
     "GHSA-cwvh-p3gm-x27q": "behoben in 2.5.0",
     "GHSA-6v5f-rv4q-qmqr": "behoben in 2.5.0",
-    "GHSA-26m9-5cgg-jg63": "behoben in @neelegirly/libsignal 1.0.37"
+    "GHSA-26m9-5cgg-jg63": "behoben in @neelegirly/libsignal 1.0.37",
+    "GHSA-gr39-hf76-ppfv": "nicht betroffen: Anruf-Angebote speichern keine LID-Zuordnung (Test in 2.6.0); verwandter eigener Fehler mit peer_recipient_pn behoben in 2.6.0"
   }
 }
