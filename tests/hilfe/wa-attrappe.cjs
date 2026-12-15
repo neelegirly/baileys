@@ -155,7 +155,8 @@ const start = async ({ angemeldet = true, antworte, config = {}, vorbelegt, nach
 	wss.on('connection', (ws) => {
 		server = verbindung(ws, (node, v) => {
 			if (node.tag === 'angemeldet') {
-				if (angemeldet) v.sende({ tag: 'success', attrs: { t: '1', lid: `${ICH.lid}:${ICH.geraet}@lid` } })
+				// nicht sofort: Der Client schaltet erst nach dem Absenden auf die Sitzungsschlüssel um; echte Netze sind langsamer
+				if (angemeldet) setTimeout(() => v.sende({ tag: 'success', attrs: { t: '1', lid: `${ICH.lid}:${ICH.geraet}@lid` } }), 50)
 				return
 			}
 			const a = antworte?.(node, v)
