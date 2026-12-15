@@ -28,11 +28,15 @@ Die Sitzungsdateien behalten ihr Format. Hin- und Rückweg zwischen 2.5.1 und 2.
   gespeichert wurden. Jede Transaktion hat ihren eigenen Puffer; Sitzungen und Schlüssel werden sofort gespeichert.
   **Anders:** Scheitert das Speichern endgültig, ist das ein Fehler (vorher nur ein Logeintrag). `transaction(work, name)`
   führt Transaktionen mit gleichem Namen nacheinander aus.
+- **Zwischenspeicher** (`makeCacheableSignalKeyStore`): zeigt nach einem Schreibfehler keinen Stand mehr, den es auf der Platte nicht
+  gibt. Schreiben zwei Aufrufe gleichzeitig denselben Schlüssel, laufen sie nacheinander, und überall gilt der zuletzt begonnene.
 - **Gruppen:** Die Schlüssel übersprungener Nachrichten werden gespeichert; bisher landeten leere Einträge in der Datei, und
   verspätete Gruppennachrichten blieben unlesbar. Beim Senden wird kein Schlüssel mehr übersprungen.
 - **Nummer und LID:** Beide Adressen eines Geräts benutzen dieselbe Sitzung. Bisher kopierte `migrateSession` sie; die Kopien
-  liefen auseinander, Nachrichten wurden unlesbar. Vorhandene Kopien werden beim ersten Gebrauch zusammengeführt, der ältere
-  Stand bleibt als geschlossene Sitzung lesbar. Getrennt ausgehandelte Sitzungen bleiben getrennt. Neu: `findSessions`.
+  liefen auseinander, Nachrichten wurden unlesbar. Vorhandene Kopien werden beim ersten Gebrauch zusammengeführt. Offen bleibt der
+  Stand, dem die Gegenstelle folgt, nicht einfach der zuletzt gelesene; der andere bleibt als geschlossene Sitzung lesbar. Haben
+  beide geantwortet, ist das den Dateien nicht immer anzusehen. Dann wird spätestens mit der nächsten Antwort der Gegenstelle
+  gewechselt. Getrennt ausgehandelte Sitzungen bleiben getrennt. Neu: `findSessions`.
 - **App-State:** Nach dem Entfernen eines Eintrags passte der eigene Stand nicht mehr zur Prüfsumme. Ein Patch, der nicht passt,
   wird nicht mehr gespeichert, sondern der Gesamtstand neu geholt. Falsche Stände aus älteren Versionen werden vor der ersten
   eigenen Änderung erkannt und ersetzt. Ob eingehende Prüfsummen verglichen werden, regelt wie bisher `appStateMacVerification`.
@@ -43,7 +47,9 @@ Die Sitzungsdateien behalten ihr Format. Hin- und Rückweg zwischen 2.5.1 und 2.
 - **Eigene Dateien bleiben erhalten:** Der Versand an einen Kanal (`@newsletter`) löschte eine per Pfad übergebene Datei nach dem
   Hochladen. Gelöscht wird jetzt nur, was das Paket selbst angelegt hat, auch nach einem Fehler. Der Upload beginnt erst, wenn
   die Datei vollständig geschrieben ist. `file://`-Adressen gehen jetzt auch als Text.
-- Eine nicht lesbare Datei führt immer zu einem abgelehnten Versand. Bisher konnte der Lesefehler den ganzen Prozess beenden.
+- Eine nicht lesbare Datei führt immer zu einem abgelehnten Versand, ebenso, wenn sich im Ordner `tmp` nichts anlegen lässt (keine
+  Rechte, Platte voll). Bisher konnte beides den ganzen Prozess beenden.
+- Gruppen: Scheitert ein Versand, gelten neue Geräte nicht mehr als mit dem Sender-Key versorgt, auch nicht im Zwischenspeicher.
 - **Anders:** Lehnt WhatsApp die Schlüssel **einzelner** Geräte ab, geht die Nachricht an alle übrigen (vorher scheiterte
   der ganze Versand). Abgelehnte Geräte gelten in Gruppen nicht als versorgt und bekommen den Sender-Key beim nächsten
   Mal. Sind alle Geräte des Empfängers abgelehnt oder wird die ganze Abfrage abgelehnt (z. B. 429), bleibt es beim

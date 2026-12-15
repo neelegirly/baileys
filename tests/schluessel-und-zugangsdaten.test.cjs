@@ -88,6 +88,21 @@ test('Zwischenspeicher: scheitert das Speichern, zeigt er den alten Stand', asyn
 	assert.deepEqual((await keys.get('session', ['a'])).a, { n: 1 })
 })
 
+test('Zwischenspeicher: schreiben zwei gleichzeitig denselben Schlüssel, gilt überall der zuletzt begonnene', async () => {
+	const platte = speicher()
+	const langsam = { get: platte.get, set: async (d) => { if (d.session?.langsam) await new Promise((resolve) => setTimeout(resolve, 20)); if (d.session?.kaputt) throw new Error('Platte voll'); return platte.set(d) } }
+	const stand = async (keys) => [(await keys.get('session', ['a'])).a, platte.daten['session/a']]
+	const keys = lib.makeCacheableSignalKeyStore(langsam, still)
+	await Promise.all([keys.set({ session: { a: { n: 1 }, langsam: { n: 1 } } }), keys.set({ session: { a: { n: 2 } } })])
+	assert.deepEqual(await stand(keys), [{ n: 2 }, { n: 2 }])
+	// scheitert einer der beiden, gilt der andere
+	for (const reihe of [[{ a: { n: 3 }, langsam: { n: 1 }, kaputt: { n: 1 } }, { a: { n: 4 } }], [{ a: { n: 4 }, langsam: { n: 1 } }, { a: { n: 3 }, kaputt: { n: 1 } }]]) {
+		const ergebnisse = await Promise.allSettled(reihe.map((session) => keys.set({ session })))
+		assert.equal(ergebnisse.filter(({ status }) => status === 'rejected').length, 1)
+		assert.deepEqual(await stand(keys), [{ n: 4 }, { n: 4 }])
+	}
+})
+
 // ── (b) creds.json ──────────────────────────────────────────────────────────
 const neuerOrdner = () => fs.mkdtempSync(path.join(ordner, 'k-'))
 
@@ -247,6 +262,108 @@ test('Nummer und LID: eine alte, auseinandergelaufene Kopie wird zusammengeführ
 	assert.equal(await hin(PN, 'über Nummer'), 'über Nummer')
 	assert.equal(text(await a.repo.decryptMessage({ jid: LID, ...spaet })), 'spät', 'verspätete Nachricht von vorher')
 })
+
+/**
+ * Wie bis 2.5.1: zwei Kopien derselben Sitzung, jede unter ihrer Adresse für sich benutzt. `zusammen` legt beide in den Speicher des
+ * Kontos. Mit `zweiUeber` geht die letzte gelesene Nachricht erst nach dem Kopieren hinaus, die andere Kopie weiß dann nichts davon.
+ * Die Uhr geht bei jeder Abfrage eine Millisekunde weiter, damit die Reihenfolge der Entschlüsselungen eindeutig ist.
+ */
+const gabel = async (t, zweiUeber) => {
+	const { a, b, hin, zurueck } = await paar()
+	if (!zweiUeber) await hin(PN, 'zwei')
+	let jetzt = Date.now()
+	t.mock.method(Date, 'now', () => ++jetzt)
+	const name = (jid) => `session/${jid.split('@')[0]}.0`
+	const kopie = Object.fromEntries([PN, LID].map((jid) => {
+		const keys = plattenSpeicher()
+		keys.daten[name(jid)] = structuredClone(a.keys.daten[name(PN)])
+		return [jid, { keys, repo: makeLibSignalRepository({ creds: a.creds, keys }, still) }]
+	}))
+	const vonB = (inhalt) => b.repo.encryptMessage({ jid: ICH, data: Buffer.from(inhalt) })
+	const anB = async (n) => text(await b.repo.decryptMessage({ jid: ICH, ...n }))
+	const lies = async (jid, n) => text(await kopie[jid].repo.decryptMessage({ jid, ...n }))
+	const sende = (jid, inhalt) => kopie[jid].repo.encryptMessage({ jid, data: Buffer.from(inhalt) })
+	// die nächste Nachricht der Gegenstelle trägt einen neuen Schlüssel: Ab hier laufen die Kopien auseinander
+	if (zweiUeber) assert.equal(await anB(await sende(zweiUeber, 'zwei')), 'zwei')
+	const zusammen = async () => {
+		for (const jid of [PN, LID]) a.keys.daten[name(jid)] = kopie[jid].keys.daten[name(jid)]
+		await a.repo.lidMapping.storeLIDPNMappings([{ lid: LID, pn: PN }])
+	}
+	const offene = () => Object.entries(a.keys.daten[name(PN)]._sessions).filter(([, s]) => s.indexInfo.closed === -1)
+	const schluessel = (s) => s.currentRatchet.ephemeralKeyPair.pubKey
+	const eigener = (jid) => schluessel(Object.values(kopie[jid].keys.daten[name(jid)]._sessions)[0])
+	return { a, hin, zurueck, vonB, anB, lies, sende, zusammen, offene, schluessel, eigener }
+}
+
+for (const [antwortet, anderer] of [[LID, PN], [PN, LID]]) {
+	const wer = antwortet === LID ? 'LID' : 'Nummer'
+	test(`Nummer und LID: offen bleibt der Stand, mit dem geantwortet wurde (${wer}), nicht der zuletzt gelesene`, async (t) => {
+		const { hin, zurueck, vonB, anB, lies, sende, zusammen, offene } = await gabel(t)
+		const [m1, m2] = [await vonB('m1'), await vonB('m2')]
+		assert.equal(await lies(antwortet, m1), 'm1')
+		assert.equal(await anB(await sende(antwortet, 'r1')), 'r1')
+		assert.equal(await lies(anderer, m2), 'm2')
+		await zusammen()
+		for (const i of [2, 3, 4]) {
+			assert.equal(await hin(i % 2 ? PN : LID, `r${i}`), `r${i}`)
+			assert.equal(await zurueck(i % 2 ? LID : PN, `m${i}`), `m${i}`)
+		}
+		assert.equal(offene().length, 1)
+	})
+
+	test(`Nummer und LID: ein überholter Stand, der zuletzt noch Verspätetes las, wird nicht der offene (aktuell: ${wer})`, async (t) => {
+		const { hin, vonB, anB, lies, sende, zusammen } = await gabel(t)
+		const [m1, m2] = [await vonB('m1'), await vonB('m2')]
+		assert.equal(await lies(antwortet, m1), 'm1')
+		assert.equal(await anB(await sende(antwortet, 'r1')), 'r1')
+		assert.equal(await lies(antwortet, await vonB('m3')), 'm3')
+		assert.equal(await lies(anderer, m2), 'm2')
+		await zusammen()
+		assert.equal(await hin(LID, 'r2'), 'r2')
+	})
+
+	test(`Nummer und LID: haben beide geantwortet, gilt spätestens nach der nächsten Nachricht der richtige Stand (${wer})`, async (t) => {
+		const { a, hin, zurueck, vonB, anB, lies, sende, zusammen, offene, schluessel, eigener } = await gabel(t)
+		const [m1, m2, m3] = [await vonB('m1'), await vonB('m2'), await vonB('m3')]
+		await lies(antwortet, m1)
+		await lies(anderer, m2)
+		assert.equal(await anB(await sende(antwortet, 'r1')), 'r1')
+		// der andere hat mehr gesendet, aber später: Die Gegenstelle kann es nicht lesen. Das ist den Dateien nicht anzusehen.
+		for (const x of ['x1', 'x2']) await assert.rejects(sende(anderer, x).then(anB))
+		await zusammen()
+		await assert.rejects(hin(LID, 'r2'))
+		const [[name, offen]] = offene()
+		assert.equal(schluessel(offen), eigener(anderer))
+		// eine verspätete Nachricht, die beide lesen können, sagt nichts aus
+		assert.equal(text(await a.repo.decryptMessage({ jid: LID, ...m3 })), 'm3')
+		assert.equal(schluessel(offene()[0][1]), eigener(anderer))
+		assert.equal(await zurueck(PN, 'm4'), 'm4')
+		assert.deepEqual(offene().map(([n]) => n), [name], 'genau einer offen, unter dem Namen, unter dem ihn auch libsignal sucht')
+		for (const i of [3, 4]) {
+			assert.equal(await hin(i % 2 ? PN : LID, `r${i}`), `r${i}`)
+			assert.equal(await zurueck(LID, `m${i + 2}`), `m${i + 2}`)
+		}
+		assert.deepEqual(offene().map(([n]) => n), [name])
+	})
+}
+
+for (const [sendet, anderer] of [[LID, PN], [PN, LID]]) {
+	const wer = sendet === LID ? 'LID' : 'Nummer'
+	for (const beide of [false, true]) {
+		test(`Nummer und LID: eine Kopie kennt die letzte eigene Nachricht nicht (gesendet über ${wer}, gelesen ${beide ? 'über beide' : 'nur über die andere'})`, async (t) => {
+			const { hin, zurueck, vonB, anB, lies, sende, zusammen } = await gabel(t, sendet)
+			const [m1, m2] = [await vonB('m1'), await vonB('m2')]
+			assert.equal(await lies(anderer, m1), 'm1')
+			await assert.rejects(sende(anderer, 'x').then(anB), 'so ging es bis 2.5.1 hinaus: falsche Anzahl davor')
+			if (beide) assert.equal(await lies(sendet, m2), 'm2')
+			await zusammen()
+			for (const i of [2, 3]) {
+				assert.equal(await hin(i % 2 ? PN : LID, `r${i}`), `r${i}`)
+				assert.equal(await zurueck(i % 2 ? LID : PN, `m${i + 1}`), `m${i + 1}`)
+			}
+		})
+	}
+}
 
 test('Nummer und LID: gleichzeitiger Versand an beide Adressen benutzt keinen Schlüssel zweimal', async () => {
 	const { a, b } = await paar()
