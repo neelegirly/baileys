@@ -104,19 +104,19 @@ WhiskeySockets libsignal 6.0.1 mit Sicherheitsfix) · 💌 [`@neelegirly/wa-api`
 
 ```bash
 # npm
-npm install @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.37 --save-exact
+npm install @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.38 --save-exact
 
 # pnpm
-pnpm add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.37 --save-exact
+pnpm add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.38 --save-exact
 
 # yarn
-yarn add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.37 --exact
+yarn add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.38 --exact
 ```
 
-Für Bots mit mehreren Sitzungen passt dazu **`@neelegirly/wa-api` 1.10.1**:
+Für Bots mit mehreren Sitzungen passt dazu **`@neelegirly/wa-api` 1.11.0**:
 
 ```bash
-npm install @neelegirly/wa-api@1.10.1 --save-exact
+npm install @neelegirly/wa-api@1.11.0 --save-exact
 ```
 
 ### Optionale Pakete
@@ -813,7 +813,7 @@ generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
 
 | `@neelegirly/baileys` | `@neelegirly/libsignal` | `@neelegirly/wa-api` | Beleg |
 |---|---|---|---|
-| **`2.6.0`** | **`1.0.37`** | siehe wa-api | `CHANGELOG.md` v2.6.0 |
+| **`2.6.0`** | **`1.0.38`** | `1.11.0` | `CHANGELOG.md` v2.6.0 |
 | `2.5.1` | `1.0.37` | `1.10.1` | `CHANGELOG.md` v2.5.1 |
 | `2.5.0` | `1.0.37` | `1.10.0` | `CHANGELOG.md` v2.5.0 |
 | `2.3.1` – `2.4.2` | `1.0.35` | – | `CHANGELOG.md` v2.3.1 |
@@ -1001,6 +1001,11 @@ Alle Details stehen im **[CHANGELOG.md](https://github.com/neelegirly/baileys/bl
 > This project is a fork of Baileys (https://github.com/WhiskeySockets/Baileys)
 > and contains substantial portions of that software. The upstream copyright
 > notice above is retained as required by the MIT license.
+
+Nicht alles im Paket ist MIT: Der Ordner `lib/Signal/WASignalGroup` stammt aus
+[pokearaujo/libsignal-node](https://github.com/pokearaujo/libsignal-node) und steht unter **GPL-3.0**, ebenso die feste
+Abhängigkeit `@neelegirly/libsignal`. Einzelheiten und Lizenztext: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Wer
+dieses Paket oder ein Programm damit weitergibt, muss die GPL-3.0 beachten.
 
 Danke an **[WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys)** (MIT) für die Grundlage. 🌸
 

@@ -45,6 +45,11 @@ geprüft und von Hand übertragen. Getestet gegen eine lokale WhatsApp-Attrappe 
   Gelieferte Codes bleiben unverändert; 516 und Konflikte werden bewusst nicht auf 401 umgebogen.
 - Keine Präsenz mehr ohne Namen.
 
+### ⚖️ Lizenz
+- Herkunft ergänzt: `lib/Signal/WASignalGroup` stammt aus einem GPL-3.0-Projekt, das stand bisher nur in der dortigen
+  `readme.md`. Neu: `THIRD_PARTY_NOTICES.md` mit Lizenztext, Hinweise in `LICENSE` und README.
+- `@neelegirly/libsignal` `1.0.38`: gleicher Code, Lizenzangabe dort auf GPL-3.0 berichtigt.
+
 ### 🧩 Sonstiges
 - `engines.node` ist jetzt `>=20.0.0`: Schon `lru-cache` 11 verlangt das, die bisherige Angabe 16 stimmte nicht.
 - Neuer Test `tests/upstream-7-2-2.test.cjs` (27 Fälle). Alle Tests laufen unter Node 20, 22 und 24.
