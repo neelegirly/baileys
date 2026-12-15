@@ -46,8 +46,10 @@ geprüft und von Hand übertragen. Getestet gegen eine lokale WhatsApp-Attrappe 
 - Keine Präsenz mehr ohne Namen.
 
 ### ⚖️ Lizenz
-- Herkunft ergänzt: `lib/Signal/WASignalGroup` stammt aus einem GPL-3.0-Projekt, das stand bisher nur in der dortigen
-  `readme.md`. Neu: `THIRD_PARTY_NOTICES.md` mit Lizenztext, Hinweise in `LICENSE` und README.
+- **`package.json` nennt jetzt `MIT AND GPL-3.0-only`** (bisher nur `MIT`). Der Ordner `lib/Signal/WASignalGroup` stammt aus
+  einem GPL-3.0-Projekt, das stand bisher nur in der dortigen `readme.md`. Am Code ändert das nichts, die Angabe war
+  vorher unvollständig. Alles Übrige bleibt MIT.
+- Neu: `THIRD_PARTY_NOTICES.md` mit Herkunft und vollständigem GPL-3.0-Text, Hinweise in `LICENSE` und README.
 - `@neelegirly/libsignal` `1.0.38`: gleicher Code, Lizenzangabe dort auf GPL-3.0 berichtigt.
 
 ### 🧩 Sonstiges

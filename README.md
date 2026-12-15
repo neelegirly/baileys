@@ -993,7 +993,7 @@ Alle Details stehen im **[CHANGELOG.md](https://github.com/neelegirly/baileys/bl
 
 ## ⚖️ Lizenz & Attribution
 
-**MIT** — siehe [LICENSE](https://github.com/neelegirly/baileys/blob/main/LICENSE).
+**MIT**, einzelne Teile **GPL-3.0** (`MIT AND GPL-3.0-only`) — siehe [LICENSE](https://github.com/neelegirly/baileys/blob/main/LICENSE) und [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 > Copyright (c) 2025 Rajeh Taher/WhiskeySockets  (Baileys, upstream)
 > Copyright (c) 2025 Neele Girl                 (@neelegirly/baileys, fork)

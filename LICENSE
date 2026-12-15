@@ -8,7 +8,8 @@ and contains substantial portions of that software. The upstream copyright
 notice above is retained as required by the MIT license.
 
 The directory lib/Signal/WASignalGroup is derived from a GPL-3.0 project and
-is not covered by the MIT terms below, see THIRD_PARTY_NOTICES.md.
+is not covered by the MIT terms below, see THIRD_PARTY_NOTICES.md. The package
+as a whole is therefore "MIT AND GPL-3.0-only" (SPDX).
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

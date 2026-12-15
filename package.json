@@ -19,7 +19,7 @@
     "type": "git",
     "url": "git+https://github.com/neelegirly/baileys.git"
   },
-  "license": "MIT",
+  "license": "MIT AND GPL-3.0-only",
   "author": "Neele Girl (neelegirly)",
   "contributors": [
     "Rajeh Taher/WhiskeySockets — Baileys upstream (https://github.com/WhiskeySockets/Baileys)"

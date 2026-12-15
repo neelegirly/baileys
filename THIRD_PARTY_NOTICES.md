@@ -1,7 +1,7 @@
 # Third-party notices
 
 `@neelegirly/baileys` is a fork of [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) (MIT, see `LICENSE`).
-The following parts are under a different licence.
+The following parts are under a different licence, so `package.json` states `MIT AND GPL-3.0-only`.
 
 ## `lib/Signal/WASignalGroup` — GPL-3.0
 
