@@ -17,7 +17,32 @@ geprüft und von Hand übertragen. Getestet gegen eine lokale WhatsApp-Attrappe 
 - **Abhängigkeiten:** `music-metadata` 11 (Endlosschleife bei präparierten ASF-Dateien; Version 7 hing im Test
   tatsächlich fest), `axios` ab 1.20.0, `ws` ab 8.23.0. `npm audit --omit=dev`: 0 Funde.
 
+### 🔑 Sitzungen und Schlüssel
+Die Sitzungsdateien behalten ihr Format. Hin- und Rückweg zwischen 2.5.1 und 2.6.0 ist mit künstlichen Sitzungen geprüft
+(1:1, Gruppen, Nummer/LID, App-State).
+- **Anders: `useMultiFileAuthState` hält bei einer leeren, abgeschnittenen oder unlesbaren `creds.json` an**
+  (`AuthFileCorruptError`). Bisher entstanden still neue Zugangsdaten, die die alte Datei beim nächsten Speichern
+  überschrieben. Nur wenn es die Datei nicht gibt, beginnt eine neue Anmeldung. Lesefehler einzelner Schlüsseldateien
+  (z. B. fehlende Rechte) werden ebenfalls gemeldet. Auch `useMongoFileAuthState` unterscheidet jetzt Fehler und „nicht da“.
+- **Transaktionen:** Ein gescheiterter Versand verwirft keine Schlüssel mehr, die gleichzeitig für andere Nachrichten
+  gespeichert wurden. Jede Transaktion hat ihren eigenen Puffer; Sitzungen und Schlüssel werden sofort gespeichert.
+  **Anders:** Scheitert das Speichern endgültig, ist das ein Fehler (vorher nur ein Logeintrag). `transaction(work, name)`
+  führt Transaktionen mit gleichem Namen nacheinander aus.
+- **Gruppen:** Die Schlüssel übersprungener Nachrichten werden gespeichert; bisher landeten leere Einträge in der Datei, und
+  verspätete Gruppennachrichten blieben unlesbar. Beim Senden wird kein Schlüssel mehr übersprungen.
+- **Nummer und LID:** Beide Adressen eines Geräts benutzen dieselbe Sitzung. Bisher kopierte `migrateSession` sie; die Kopien
+  liefen auseinander, Nachrichten wurden unlesbar. Vorhandene Kopien werden beim ersten Gebrauch zusammengeführt, der ältere
+  Stand bleibt als geschlossene Sitzung lesbar. Getrennt ausgehandelte Sitzungen bleiben getrennt. Neu: `findSessions`.
+- **App-State:** Nach dem Entfernen eines Eintrags passte der eigene Stand nicht mehr zur Prüfsumme. Ein Patch, der nicht passt,
+  wird nicht mehr gespeichert, sondern der Gesamtstand neu geholt. Falsche Stände aus älteren Versionen werden vor der ersten
+  eigenen Änderung erkannt und ersetzt. Ob eingehende Prüfsummen verglichen werden, regelt wie bisher `appStateMacVerification`.
+- `@neelegirly/libsignal` `1.0.39`: 1:1-Sitzungen wachsen nicht mehr unbegrenzt, Signaturen werden mit Node-Bordmitteln
+  geprüft (rund 100-mal schneller, gleiches Ergebnis), gescheiterte Entschlüsselungsversuche verändern keine Sitzung.
+
 ### 📮 Versand
+- **Eigene Dateien bleiben erhalten:** Der Versand an einen Kanal (`@newsletter`) löschte eine per Pfad übergebene Datei nach dem
+  Hochladen. Gelöscht wird jetzt nur, was das Paket selbst angelegt hat, auch nach einem Fehler. Der Upload beginnt erst, wenn
+  die Datei vollständig geschrieben ist. `file://`-Adressen gehen jetzt auch als Text.
 - **Anders:** Lehnt WhatsApp die Schlüssel **einzelner** Geräte ab, geht die Nachricht an alle übrigen (vorher scheiterte
   der ganze Versand). Abgelehnte Geräte gelten in Gruppen nicht als versorgt und bekommen den Sender-Key beim nächsten
   Mal. Sind alle Geräte des Empfängers abgelehnt oder wird die ganze Abfrage abgelehnt (z. B. 429), bleibt es beim
@@ -31,6 +56,7 @@ geprüft und von Hand übertragen. Getestet gegen eine lokale WhatsApp-Attrappe 
 - Die Retry-Grenze `maxMsgRetryCount` hält jetzt: Der Zähler wurde beim Erreichen gelöscht und begann von vorn.
 - Verpasste Nachrichten werden paketweise bis zur Ende-Meldung nachgefordert (vorher nur das erste Paket). Lässt sich
   eine Anfrage nicht senden, wächst der Abstand bis zum nächsten Versuch von 0,1 s auf höchstens 30 s.
+- Ein werfender Verarbeiter hält die Nachlieferung nicht mehr an; die übrigen Nachrichten kommen an.
 - `server_sync` gleicht alle genannten Sammlungen ab, nicht nur die erste.
 - `encrypt`-Meldung ohne `<count>` und Kopplungs-Meldungen vor `primary_hello` lösen keinen Fehler mehr aus.
 - Teil-Download mit `startByte` ohne `endByte` liefert den Rest der Datei.
@@ -50,12 +76,13 @@ geprüft und von Hand übertragen. Getestet gegen eine lokale WhatsApp-Attrappe 
 - **`package.json` nennt jetzt `MIT AND GPL-3.0-only`** (bisher nur `MIT`). Der Ordner `lib/Signal/WASignalGroup` stammt aus
   einem GPL-3.0-Projekt, das stand bisher nur in der dortigen `readme.md`. Am Code ändert das nichts, die Angabe war
   vorher unvollständig. Alles Übrige bleibt MIT.
-- Neu: `THIRD_PARTY_NOTICES.md` mit Herkunft und vollständigem GPL-3.0-Text, Hinweise in `LICENSE` und README.
-- `@neelegirly/libsignal` `1.0.38`: gleicher Code, Lizenzangabe dort auf GPL-3.0 berichtigt.
+- Neu: `THIRD_PARTY_NOTICES.md` mit Herkunft, Daten und Art der Änderungen und vollständigem GPL-3.0-Text, Hinweise in `LICENSE` und README.
+- `@neelegirly/libsignal` nennt seit `1.0.38` GPL-3.0 als Lizenz.
 
 ### 🧩 Sonstiges
 - `engines.node` ist jetzt `>=20.3.0`: Schon `lru-cache` 11 verlangt das, die bisherige Angabe 16 stimmte nicht. Die 3 kommt von `AbortSignal.any` beim Medien-Download.
-- Neuer Test `tests/upstream-7-2-2.test.cjs` (27 Fälle). Alle Tests laufen unter Node 20, 22 und 24.
+- Neue Tests `tests/upstream-7-2-2.test.cjs`, `tests/schluessel-und-zugangsdaten.test.cjs` und
+  `tests/temporaere-dateien.test.cjs`. Alle Tests laufen unter Node 20, 22 und 24.
 
 ### Bewusst nicht übernommen
 Rust-Kern für Signal, Anrufe mit Ton, Nachrichtenverlauf für neue Gruppenmitglieder, Retry-Antwort mit Grund,

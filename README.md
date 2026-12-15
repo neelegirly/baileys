@@ -104,13 +104,13 @@ WhiskeySockets libsignal 6.0.1 mit Sicherheitsfix) · 💌 [`@neelegirly/wa-api`
 
 ```bash
 # npm
-npm install @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.38 --save-exact
+npm install @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.39 --save-exact
 
 # pnpm
-pnpm add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.38 --save-exact
+pnpm add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.39 --save-exact
 
 # yarn
-yarn add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.38 --exact
+yarn add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.39 --exact
 ```
 
 Für Bots mit mehreren Sitzungen passt dazu **`@neelegirly/wa-api` 1.11.0**:
@@ -813,7 +813,7 @@ generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
 
 | `@neelegirly/baileys` | `@neelegirly/libsignal` | `@neelegirly/wa-api` | Beleg |
 |---|---|---|---|
-| **`2.6.0`** | **`1.0.38`** | `1.11.0` | `CHANGELOG.md` v2.6.0 |
+| **`2.6.0`** | **`1.0.39`** | `1.11.0` | `CHANGELOG.md` v2.6.0 |
 | `2.5.1` | `1.0.37` | `1.10.1` | `CHANGELOG.md` v2.5.1 |
 | `2.5.0` | `1.0.37` | `1.10.0` | `CHANGELOG.md` v2.5.0 |
 | `2.3.1` – `2.4.2` | `1.0.35` | – | `CHANGELOG.md` v2.3.1 |

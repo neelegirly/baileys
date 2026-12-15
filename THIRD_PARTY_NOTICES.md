@@ -7,8 +7,22 @@ The following parts are under a different licence, so `package.json` states `MIT
 
 - Origin: [pokearaujo/libsignal-node](https://github.com/pokearaujo/libsignal-node), a fork of
   [ForstaLabs/libsignal-node](https://github.com/ForstaLabs/libsignal-node); reached this package through WhiskeySockets/Baileys.
-- Modified in this package. Changes are listed in `CHANGELOG.md` in the repository.
+- Modified by Neelegirly (notice under section 5a of the licence). The copy was imported on 2026-03-29; changes since then:
+
+  | Date | Files | Change |
+  |---|---|---|
+  | 2026-03-29 to 2026-04-08 | `group_cipher.js`, `keyhelper.js`, `sender_chain_key.js`, `sender_key_message.js`, `sender_message_key.js` | `require` paths point to the renamed package, now `@neelegirly/libsignal`; line endings |
+  | 2026-04-06 | `group_cipher.js` | error messages changed and changed back on the same day |
+  | 2026-12-15 | `sender_key_state.js` | keys of skipped messages are stored with their content; empty entries of older versions are dropped; the stored record is copied, not modified in place |
+  | 2026-12-15 | `group_cipher.js` | sending uses the next unused message key instead of skipping one |
+  | 2026-12-15 | `group_session_builder.js` | creating and receiving a sender key waits in the same queue as encryption; a missing record is created here |
 - Licence: GNU General Public License v3.0, full text below.
+
+## Parts taken from later versions of WhiskeySockets/Baileys — MIT
+
+Fixes from Baileys 7.0.2 to 7.2.2 (copyright Rajeh Taher/WhiskeySockets, MIT, see `LICENSE`) were adapted by hand. In 2.6.0 these
+include the transaction contexts in `lib/Utils/auth-utils.js`, `AuthFileCorruptError` in `lib/Utils/use-multi-file-auth-state.js`
+and the error handling for offline nodes in `lib/Socket/messages-recv.js`.
 
 ## Dependency `@neelegirly/libsignal` — GPL-3.0
 
