@@ -57,6 +57,11 @@ export type SocketConfig = {
     emitOwnEvents: boolean
     /** custom upload hosts to upload media to */
     customUploadHosts: MediaConnInfo['hosts']
+    /**
+     * Abbruch eines Medien-Uploads nach etwa so vielen ms Stillstand (keine Daten abgenommen, keine Antwort), danach
+     * wird der naechste Host versucht; bei grossen Dateien kommt Zeit fuer noch gepufferte Daten dazu. Keine Grenze fuer die Gesamtdauer. Standard 60000, 0 schaltet sie ab.
+     */
+    mediaUploadTimeoutMs?: number
     /** time to wait between sending new retry requests */
     retryRequestDelayMs: number
     /** max retry count */
