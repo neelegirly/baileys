@@ -81,6 +81,10 @@ for (const name of ['prepareStream', 'encryptedStream']) {
 	test(`${name}: ist die Datei nicht lesbar, kommt der Lesefehler, und es bleibt nichts liegen`, async () => {
 		await assert.rejects(media[name]({ url: path.join(ordner, 'gibt-es-nicht') }, 'image', { logger: still, saveOriginalFileIfRequired: true }), { code: 'ENOENT' })
 		assert.deepEqual(liegenGeblieben(), [])
+		// der Fehler kommt als Ablehnung und nie als unbehandeltes Ereignis, auch wenn viele zugleich warten
+		const viele = await Promise.allSettled(Array.from({ length: 50 }, () => media[name]({ url: path.join(ordner, 'gibt-es-nicht') }, 'image', { logger: still })))
+		assert.ok(viele.every(({ reason }) => reason?.code === 'ENOENT'))
+		assert.deepEqual(liegenGeblieben(), [])
 	})
 
 	test(`${name}: kommt zurück, wenn die Dateien vollständig geschrieben sind`, async () => {

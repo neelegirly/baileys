@@ -43,6 +43,7 @@ Die Sitzungsdateien behalten ihr Format. Hin- und Rückweg zwischen 2.5.1 und 2.
 - **Eigene Dateien bleiben erhalten:** Der Versand an einen Kanal (`@newsletter`) löschte eine per Pfad übergebene Datei nach dem
   Hochladen. Gelöscht wird jetzt nur, was das Paket selbst angelegt hat, auch nach einem Fehler. Der Upload beginnt erst, wenn
   die Datei vollständig geschrieben ist. `file://`-Adressen gehen jetzt auch als Text.
+- Eine nicht lesbare Datei führt immer zu einem abgelehnten Versand. Bisher konnte der Lesefehler den ganzen Prozess beenden.
 - **Anders:** Lehnt WhatsApp die Schlüssel **einzelner** Geräte ab, geht die Nachricht an alle übrigen (vorher scheiterte
   der ganze Versand). Abgelehnte Geräte gelten in Gruppen nicht als versorgt und bekommen den Sender-Key beim nächsten
   Mal. Sind alle Geräte des Empfängers abgelehnt oder wird die ganze Abfrage abgelehnt (z. B. 429), bleibt es beim
