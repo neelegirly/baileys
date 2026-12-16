@@ -82,6 +82,8 @@ Die Sitzungsdateien behalten ihr Format. Hin- und Rückweg zwischen 2.5.1 und 2.
 - **Anders: `creds.registered` wird erst mit `pair-success` `true`**, nicht mehr schon nach dem Eintippen des Codes. Bricht die Kopplung
   dazwischen ab, gilt die Sitzung weiter als nicht verknüpft, und ein neuer Code geht. Wer selbst `registered` abfragt, um einen Code
   anzufordern: `isLinkedDevice(creds)` benutzen und nach einem Abbruch nicht von selbst neu anfordern.
+- `sock.user` bleibt leer, solange die Kopplung nicht bestätigt ist. Bisher stand dort nach einem ungenutzten Code die Telefonnummer, und die
+  Verbindung sah angemeldet aus.
 - Beim Koppeln per QR wird `registered` jetzt ebenfalls gesetzt. Das schützt die Sitzung auch beim Rückweg auf
   ältere Fassungen von `@neelegirly/wa-api`, die nur dieses Feld prüfen.
 - Unbekannte Browser-/App-Namen werden bei der Code-Anfrage als `Chrome (Mac OS)` gemeldet (neu:

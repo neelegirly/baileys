@@ -33,6 +33,7 @@ for (const [art, zugang] of Object.entries(ARTEN)) {
 	test(`Anmeldung wie bisher: ${art}`, async () => {
 		const t = await start({ zugang })
 		assert.equal(Number(t.server.anmeldung.username), Number(ICH.pn))
+		assert.equal(t.sock.user.id, zugang.me.id)
 		assert.equal(t.server.anmeldung.devicePairingData, null, 'keine Neuregistrierung')
 		await warte(() => t.creds.me.lid, 'LID nach dem Anmelden')
 		const vorher = bild(t.creds)
@@ -51,6 +52,7 @@ test('Code angefordert, aber nie eingegeben: nächste Verbindung meldet sich als
 	assert.equal(Number(t.server.anmeldung.username || 0), 0)
 	assert.equal(codeAnfragen(t).length, 0, 'von selbst kein neuer Code')
 	assert.deepEqual(t.creds.me, UNBESTAETIGT.me)
+	assert.equal(t.sock.user, undefined, 'niemand angemeldet')
 	// ein ausdrücklich angeforderter neuer Code geht
 	assert.equal(await t.sock.requestPairingCode(ICH.pn, 'wunschcd'), 'WUNSCHCD')
 	assert.equal(codeAnfragen(t).length, 1)
@@ -136,6 +138,7 @@ test('Kopplung bricht nach dem Eintippen des Codes ab, vor pair-success: nicht v
 
 	const n = await start({ angemeldet: false, zugang: rest })
 	assert.ok(n.server.anmeldung.devicePairingData, 'meldet sich als neues Gerät an')
+	assert.equal(n.sock.user, undefined)
 	await sleep(50)
 	assert.equal(codeAnfragen(n).length, 0, 'von selbst kein neuer Code')
 	await verknuepft(n, await bisZurBestaetigung(n))
@@ -145,6 +148,7 @@ test('Kopplung bricht nach dem Eintippen des Codes ab, vor pair-success: nicht v
 
 	const w = await start({ zugang: fertig })
 	assert.equal(Number(w.server.anmeldung.device), ICH.geraet)
+	assert.equal(w.sock.user.id, GERAET)
 	await assert.rejects(w.sock.requestPairingCode(ICH.pn), (e) => e.output.statusCode === 409)
 	await w.stop()
 })
