@@ -78,7 +78,12 @@ export declare const makeInMemoryStore: (config: BaileysInMemoryStoreConfig) => 
      * @returns Label IDs
      **/
     getMessageLabels: (messageId: string) => string[]
+    /** abgelaufene selbstlöschende Nachrichten liefert sie nicht mehr */
     loadMessage: (jid: string, id: string) => Promise<proto.IWebMessageInfo | undefined>
+    /** abgelaufene selbstlöschende Nachrichten jetzt entfernen; Ergebnis: Anzahl */
+    sweepExpiredMessages: (now?: number) => number
+    /** Aufräum-Zeitgeber anhalten */
+    stopExpirySweep: () => void
     mostRecentMessage: (jid: string) => Promise<proto.IWebMessageInfo>
     fetchImageUrl: (jid: string, Neele: WASocket | undefined) => Promise<string | null | undefined>
     fetchGroupMetadata: (jid: string, Neele: WASocket | undefined) => Promise<GroupMetadata>

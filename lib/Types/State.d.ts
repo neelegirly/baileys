@@ -42,6 +42,11 @@ export type ConnectionState = {
      * When this is active, WhatsApp prevents outgoing messages and calls.
      */
     reachoutTimeLock?: ReachoutTimelockState
+    /**
+     * WhatsApp verlangt zum Verknüpfen einen Passkey. Dieses Paket kann die Unterschrift nicht leisten: genau einmal je Verbindung gemeldet,
+     * kein neuer Code, Zugangsdaten unverändert. Gegen das echte WhatsApp ungeprüft.
+     */
+    passkeyRequired?: { at: number }
 }
 
 export type ReachoutTimelockState = {

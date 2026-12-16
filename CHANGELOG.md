@@ -1,5 +1,75 @@
 # Changelog
 
+## v2.7.0 – 📡 Messaging Next Generation: Communities, Kanäle, Kopplungsschutz, Medienprüfung (Kandidat, nicht veröffentlicht)
+
+MINOR: Sitzungsordner bleiben unverändert, keine Signatur eines bestehenden Exports wird enger. Einige Abläufe verhalten
+sich anders (unten mit „**Anders:**“ markiert). Benötigt `@neelegirly/libsignal` **1.1.0** (Signaturen etwa zehnmal
+schneller, Byte für Byte wie bisher). Getestet gegen die lokale WhatsApp-Attrappe (echter Noise-Handshake auf 127.0.0.1)
+und eine entschlüsselnde Gegenstelle, **nicht** mit einem echten Konto: alles, was nur WhatsApp selbst beantworten
+kann, ist unten als **ungeprüft** markiert. Ideen und Protokollfakten teils aus der Doku/Analyse von whalibmob
+(nur gelesen, kein Code übernommen; Registrierung, Attestierung und Push von dort bewusst nicht).
+
+### 🔐 Kopplung
+- **Passkey-Anforderung erkannt:** Verlangt WhatsApp beim Verknüpfen einen Passkey (`passkey_prologue_request`), meldet
+  `connection.update` einmal je Verbindung `passkeyRequired: { at }`. Kein neuer Code, Zugangsdaten unverändert.
+  Fremde Absender und bereits verknüpfte Geräte lösen nichts aus. Die Passkey-Unterschrift selbst gibt es nicht (offen).
+  **Ungeprüft** gegen WhatsApp.
+- **`expectedPhoneNumber` (neu, optional):** Meldet sich im `pair-success` ein anderes Konto, wird abgelehnt
+  (`iq type=error` 500), die Verbindung endet mit 403 (`data.reason: 'expected-phone-number'`), nichts wird gespeichert.
+- **Kopplungs-Kennung:** Ein `primary_hello` mit fremder Kennung (nicht die der laufenden Code-Anfrage) wird ignoriert.
+- **Absagen wie WhatsApp:** falsches HMAC → 401 `hmac-mismatch`, falsche Unterschrift → 401 `signature-mismatch`, sonst
+  500 `internal-error` an den Server. **Anders:** Der lokale Fehler hat immer Status 500 — nie 401, damit kein Bot einen
+  Kopplungsfehler als Abmeldung liest und Sitzungsordner löscht.
+
+### 🏘️ Communities, 📢 Kanäle, 👥 Gruppen
+- Neu: `communityLinkGroup`, `communityUnlinkGroup`, `communityFetchLinkedGroups`, `communityFetchLinkedGroupsParticipants`,
+  `communityDeactivate(jid, { confirm: true })` (ohne Bestätigung wird nichts gesendet). Knotenform wie WhiskeySockets
+  7.2.x (MIT), Code eigen.
+- Kanäle: `newsletterFetchMessages(…, { before })` blättert zurück, `newsletterMarkViewed(jid, serverIds)` zählt Beiträge
+  als gesehen. **Anders:** Ohne Angabe kommen die neuesten Beiträge (bis 2.6.0 stand fest `after=100`). **Anders:**
+  Abgelehnte Kanal-Änderungen (folgen, stummschalten, umbenennen, …) werfen jetzt einen Fehler mit dem Code von WhatsApp,
+  statt still zu scheitern; unbekannter Kanal → 404, fehlende Antwort → 502, unbekannte Aktion → 400 ohne Versand.
+- `groupParticipantsUpdate(…, 'add')`: Bei 403 liegt der Einladungscode als `addRequest: { code, expiration }` bei.
+- **Anders:** `createCallLink` wirft 502, wenn WhatsApp keinen Token liefert (bisher kam „…/undefined“ zurück).
+
+### 💬 Nachrichten
+- **Vorprüfung für Buttons, Listen, Carousels** (`checkInteractiveContent`): Formfehler und Grenzen werden vor dem Senden
+  geloggt; `sendMessage(…, { validateInteractive: 'strict' })` bricht bei Fehlern mit 400 ab, `false` schaltet ab.
+  Ohne Option wird wie bisher gesendet. `getInteractiveResponse` liest Antworten aus allen vier Formaten.
+  Grenzen beim verknüpften Gerät sind **ungeprüft** (nur Warnung).
+- **Anders: Weiterleiten** markiert fremde Nachrichten jetzt als weitergeleitet (wie die App); eigene nur mit `force`.
+  Die Kennzeichnung geht im Weiterleiten-Zweig nicht mehr verloren.
+- Getestet bis zur entschlüsselnden Gegenstelle: Text, Zitat, Reaktion, Bearbeiten, Weiterleiten, Standort, Kontakt,
+  Umfrage und Stimmen, Buttons/Listen/Native-Flow, Call-Link, Reachout-Timelock. Status, Sound-Sticker und
+  Gruppenereignisse unverändert aus 2.4–2.6.
+
+### 🖼️ Medien und Verlauf
+- **Upload:** Bei 401/403 wird der Upload-Token genau einmal erneuert und derselbe Host erneut versucht. Die Originaldatei
+  bleibt unverändert; offene Dateien werden immer geschlossen.
+- **Anders: Prüfsumme beim Herunterladen:** `downloadContentFromMessage` prüft `fileEncSha256` und `fileSha256` bei
+  vollständigen Downloads; Abweichung → Fehler „Media checksum mismatch“. Teil-Downloads (Range) werden nicht geprüft,
+  `verifyChecksum: false` schaltet ab, Nachrichten ohne Prüfsumme verhalten sich wie bisher.
+- Verlauf: eingebetteter Verlauf (`initialHistBootstrapInlinePayload`) wird gelesen; entpackter Verlauf ist auf 256 MiB
+  begrenzt (Schutz vor Zip-Bomben).
+
+### 🙈 Einmalansicht und selbstlöschende Nachrichten
+- **Anders: `makeInMemoryStore`** legt empfangene Einmalansichten nur noch als Hülle ohne Inhalt ab und entfernt
+  zitierte Einmalansichten; abgelaufene selbstlöschende Nachrichten werden stündlich (und beim Speichern/Laden) entfernt
+  und von `loadMessage` nicht mehr geliefert. Neu: `sweepExpiredMessages`, `stopExpirySweep`, `isViewOnceContent`,
+  `getMessageExpiry`, `toStorableMessage`. Knöpfe in einer viewOnce-Hülle zählen nicht als Einmalansicht.
+
+### 🧹 Entfernt
+- **Anders:** `lib/Socket/registration.js` und `lib/Socket/Client/mobile-socket-client.js` (Handy-Registrierung,
+  nirgends verwendet) sind weg; wer sie über `./lib/*` direkt geladen hat, bekommt „Cannot find module“.
+
+### ✅ Tests
+- 29 neue Tests (Kopplung 7, Messaging 17, Medien/Ablage 5); gesamt 274, Node 20, 22 und 24 grün; Typprüfung der neuen
+  Schnittstellen mit `tsc --noEmit` (`tests/typen-pruefung.ts`).
+
+### ⏳ Offen (nicht in 2.7.0)
+- Passkey-Unterschrift, tctoken beim Senden, verschlüsselte Zusätze (Reaktionen/Kommentare in Kanälen),
+  Empfängerliste für Status-Privatsphäre, QR-Plattform-ID, LID-Zuordnungen aus dem Verlauf.
+
 ## v2.6.0 – 🧭 LID-Zuordnung, Teilversand und Kopplung: Korrekturen aus WhiskeySockets 7.2.x + eigener Fund
 
 MINOR: keine entfernten Exporte, keine geänderten Signaturen, Sitzungsordner bleiben unverändert. Einige Abläufe

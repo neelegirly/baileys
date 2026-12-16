@@ -68,6 +68,11 @@ export type SocketConfig = {
     maxMsgRetryCount: number
     /** time to wait for the generation of the next QR in ms */
     qrTimeout?: number
+    /**
+     * Nur dieses Konto darf sich verknüpfen (Ziffern einer Nummer oder JID). Ein anderes Konto im pair-success wird abgelehnt (Verbindung endet
+     * mit 403, data.reason 'expected-phone-number'), nichts wird gespeichert. Ohne Angabe wie bisher.
+     */
+    expectedPhoneNumber?: string
     /** provide an auth state object to maintain the auth state */
     auth: AuthenticationState
     /** manage history processing with this control by default will sync up everything */

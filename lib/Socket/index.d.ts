@@ -73,8 +73,24 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
     newsletterDemote: (jid: string, userLid: string) => Promise<void>
     newsletterDelete: (jid: string) => Promise<void>
     newsletterReactMessage: (jid: string, server_id: string, code?: string | undefined) => Promise<void>
-    newsletterFetchMessages: (type: "invite" | "jid", key: string, count: number, after?: number | undefined) => Promise<import("../Types").NewsletterFetchedUpdate[]>
+    /** Ohne after/before die neuesten Beiträge; `{ before }` blättert zurück. Bis 2.6.0 stand fest after=100 */
+    newsletterFetchMessages: (type: "invite" | "jid", key: string, count: number, after?: number | string | { before?: number | string, after?: number | string }, options?: { before?: number | string, after?: number | string }) => Promise<import("../Types").NewsletterFetchedUpdate[]>
     newsletterFetchUpdates: (jid: string, count: number, after?: number | undefined, since?: number | undefined) => Promise<import("../Types").NewsletterFetchedUpdate[]>
+    /** Beiträge als gesehen zählen */
+    newsletterMarkViewed: (jid: string, serverIds: number | string | Array<number | string>) => Promise<void>
+    /** w:mex-Änderung; eine Ablehnung kommt als Fehler an */
+    newsletterWMexMutation: (jid: string | undefined, queryId: string, content?: object) => Promise<import("..").BinaryNode>
+    /** Gruppen mit einer Community verbinden; Ergebnis je Gruppe */
+    communityLinkGroup: (groupJids: string | string[], parentCommunityJid: string) => Promise<{ jid: string, status: string }[]>
+    communityUnlinkGroup: (groupJid: string, parentCommunityJid: string) => Promise<{ jid: string, status: string }>
+    communityFetchLinkedGroups: (jid: string) => Promise<{
+        communityJid: string
+        isCommunity: boolean
+        linkedGroups: { id: string, subject: string, subjectTime: number, size?: number, isDefaultSubGroup: boolean }[]
+    }>
+    communityFetchLinkedGroupsParticipants: (communityJid: string) => Promise<{ id: string, phoneNumber?: string, lid?: string }[]>
+    /** nur mit { confirm: true }; ohne Bestätigung wird nichts gesendet */
+    communityDeactivate: (communityJid: string, options: { confirm: true }) => Promise<void>
     groupQuery: (jid: string, type: string, content: BinaryNode) => Promise<BinaryNode>
     groupMetadata: (jid: string) => Promise<import("../Types").GroupMetadata>
     groupCreate: (subject: string, participants: string[]) => Promise<import("../Types").GroupMetadata>
@@ -91,6 +107,8 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
         status: string
         jid: string
         content: import("..").BinaryNode
+        /** bei 403 beim Hinzufügen: Einladungscode; gesendet wird er nur auf ausdrücklichen Aufruf */
+        addRequest?: { code: string, expiration?: number }
     }[]>
     groupUpdateDescription: (jid: string, description?: string | undefined) => Promise<void>
     groupInviteCode: (jid: string) => Promise<string | undefined>
@@ -111,7 +129,7 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
     }
     upsertMessage: (msg: import("../Types").WAProto.IWebMessageInfo, type: import("../Types").MessageUpsertType) => Promise<void>
     appPatch: (patchCreate: import("../Types").WAPatchCreate) => Promise<void>
-    createCallLink: (type: 'audio' | 'video', event?: number, timeoutMs?: number) => Promise<void>
+    createCallLink: (type: 'audio' | 'video', event?: number, timeoutMs?: number) => Promise<string>
     sendPresenceUpdate: (type: import("../Types").WAPresence, toJid?: string | undefined) => Promise<void>
     presenceSubscribe: (toJid: string, tcToken?: Buffer | undefined) => Promise<void>    
     getBotListV2: () => Promise<BotListInfo[]>
@@ -189,6 +207,8 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
     uploadPreKeys: (count?: number) => Promise<void>
     uploadPreKeysToServerIfRequired: () => Promise<void>
     requestPairingCode: (phoneNumber: string, code?: string) => Promise<string>
+    /** Kennung der laufenden Code-Anfrage (base64), nur für die Prüfung von primary_hello */
+    getPendingPairingRef: () => string | undefined
     waitForConnectionUpdate: (check: (u: Partial<import("../Types").ConnectionState>) => boolean | undefined, timeoutMs?: number | undefined) => Promise<void>
     sendWAMBuffer: (wamBuffer: Buffer) => Promise<import("..").BinaryNode>
     fetchAccountReachoutTimelock: () => Promise<import("../Types").ReachoutTimelockState>

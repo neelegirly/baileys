@@ -48,6 +48,12 @@
 
 ## 💎 WHAT'S NEW IN NEELEGIRLY ULTRA
 
+**`@neelegirly/baileys` 2.7.0** (Kandidat) bringt Communities verbinden/lösen, Kanäle zurückblättern und als gesehen
+zählen, eine Vorprüfung für Buttons/Listen/Carousels, Schutz beim Koppeln (Passkey-Meldung, `expectedPhoneNumber`),
+Prüfsummen beim Medien-Download, einmalige Token-Erneuerung beim Upload und eine Ablage, die Einmalansichten und
+selbstlöschende Nachrichten respektiert. Mit `@neelegirly/libsignal` 1.1.0 sind Signaturen etwa zehnmal schneller
+(Abschnitt „Messaging Next Generation“, Details: `CHANGELOG.md` v2.7.0).
+
 **`@neelegirly/baileys` 2.6.0** ordnet Nummern bei eigenen Nachrichten der richtigen LID zu, verschickt auch dann, wenn
 einzelne Geräte abgelehnt werden, und `requestPairingCode` wirft, wenn WhatsApp die Anfrage ablehnt. Mindestens Node 20.3
 (Details: `CHANGELOG.md` v2.6.0).
@@ -104,13 +110,13 @@ WhiskeySockets libsignal 6.0.1 mit Sicherheitsfix) · 💌 [`@neelegirly/wa-api`
 
 ```bash
 # npm
-npm install @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.39 --save-exact
+npm install @neelegirly/baileys@2.7.0 @neelegirly/libsignal@1.1.0 --save-exact
 
 # pnpm
-pnpm add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.39 --save-exact
+pnpm add @neelegirly/baileys@2.7.0 @neelegirly/libsignal@1.1.0 --save-exact
 
 # yarn
-yarn add @neelegirly/baileys@2.6.0 @neelegirly/libsignal@1.0.39 --exact
+yarn add @neelegirly/baileys@2.7.0 @neelegirly/libsignal@1.1.0 --exact
 ```
 
 Für Bots mit mehreren Sitzungen passt dazu **`@neelegirly/wa-api` 1.11.0**:
@@ -716,6 +722,40 @@ sind im Code vorhanden, aber nicht Teil der Paket-Tests und nicht auf Geräten g
 
 ---
 
+## 📡 Messaging Next Generation (seit `2.7.0`)
+
+Alles hier ist gegen eine lokale WhatsApp-Attrappe getestet, **nicht** gegen ein echtes Konto. Was nur WhatsApp selbst
+beantworten kann (Passkey-Ablauf, Grenzen für Buttons am verknüpften Gerät), ist **ungeprüft**.
+
+```js
+// Kopplung: nur dieses Konto darf sich verknüpfen; Passkey-Wunsch wird gemeldet
+const sock = makeWASocket({ auth: state, expectedPhoneNumber: '491701234567' })
+sock.ev.on('connection.update', ({ passkeyRequired }) => {
+    if (passkeyRequired) console.log('WhatsApp verlangt einen Passkey – bitte am Handy bestätigen')
+})
+
+// Communities
+await sock.communityLinkGroup(['1203…@g.us'], '1203…@g.us')
+const { linkedGroups } = await sock.communityFetchLinkedGroups('1203…@g.us')
+await sock.communityDeactivate('1203…@g.us', { confirm: true }) // ohne confirm passiert nichts
+
+// Kanäle: zurückblättern und als gesehen zählen
+const posts = await sock.newsletterFetchMessages('jid', '1203…@newsletter', 20, { before: 120 })
+await sock.newsletterMarkViewed('1203…@newsletter', posts.map(p => p.server_id))
+
+// Buttons/Listen vor dem Senden prüfen
+const check = checkInteractiveContent(content, { target: 'linked' }) // { kind, errors, warnings }
+await sock.sendMessage(jid, content, { validateInteractive: 'strict' }) // bricht bei Formfehlern ab
+
+// Medien: Prüfsumme wird bei vollständigen Downloads geprüft
+const stream = await downloadContentFromMessage(msg.message.imageMessage, 'image') // fileSha256/fileEncSha256 aus der Nachricht
+```
+
+`makeInMemoryStore` legt empfangene Einmalansichten nur als Hülle ohne Inhalt ab und entfernt abgelaufene selbstlöschende
+Nachrichten. Herkunft: Protokollfakten teils aus der Analyse von whalibmob (nur gelesen, kein Code; deren Registrierung,
+Attestierung und Push wurden nicht übernommen), Community-Knoten nach WhiskeySockets 7.2.x (MIT), siehe
+`THIRD_PARTY_NOTICES.md`.
+
 ## 🎵 Sound-Sticker (seit `2.4.0`)
 
 Ein Sound-Sticker ist **eine** Nachricht: ein Sticker (WebP) mit eingebettetem Ton (Ogg/Opus). Im Schema heißt das
@@ -813,7 +853,8 @@ generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
 
 | `@neelegirly/baileys` | `@neelegirly/libsignal` | `@neelegirly/wa-api` | Beleg |
 |---|---|---|---|
-| **`2.6.0`** | **`1.0.39`** | `1.11.0` | `CHANGELOG.md` v2.6.0 |
+| **`2.7.0`** (Kandidat) | **`1.1.0`** | – (1.11.0 pinnt 2.6.0) | `CHANGELOG.md` v2.7.0 |
+| `2.6.0` | `1.0.39` | `1.11.0` | `CHANGELOG.md` v2.6.0 |
 | `2.5.1` | `1.0.37` | `1.10.1` | `CHANGELOG.md` v2.5.1 |
 | `2.5.0` | `1.0.37` | `1.10.0` | `CHANGELOG.md` v2.5.0 |
 | `2.3.1` – `2.4.2` | `1.0.35` | – | `CHANGELOG.md` v2.3.1 |
@@ -964,7 +1005,8 @@ Alle Details stehen im **[CHANGELOG.md](https://github.com/neelegirly/baileys/bl
 
 | Version | Highlights |
 |---|---|
-| **`2.6.0`** | 🧭 LID-Zuordnung eigener Nachrichten, Versand trotz abgelehnter Geräte, Kopplung meldet Ablehnungen |
+| **`2.7.0`** | 📡 Communities, Kanäle, Vorprüfung interaktiver Nachrichten, Kopplungsschutz, Medien-Prüfsummen, Einmalansicht in der Ablage, libsignal `1.1.0` |
+| `2.6.0` | 🧭 LID-Zuordnung eigener Nachrichten, Versand trotz abgelehnter Geräte, Kopplung meldet Ablehnungen |
 | `2.5.1` | 📮 Nachsenden wieder zuverlässig: Schlüssel für Nummer-Adressen über die LID, eigene Sitzung je Adresse |
 | `2.5.0` | 🛡️ Sicherheitskorrekturen aus WhiskeySockets 7.0.2 + Stabilität aus 7.1.1, libsignal `1.0.37`, `noiseCertificateRoot` |
 | `2.4.2` / `2.4.1` | 🖼️ nur Beschreibung (Bilder, Badges) — kein Code geändert |

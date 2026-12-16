@@ -22,7 +22,16 @@ The following parts are under a different licence, so `package.json` states `MIT
 
 Fixes from Baileys 7.0.2 to 7.2.2 (copyright Rajeh Taher/WhiskeySockets, MIT, see `LICENSE`) were adapted by hand. In 2.6.0 these
 include the transaction contexts in `lib/Utils/auth-utils.js`, `AuthFileCorruptError` in `lib/Utils/use-multi-file-auth-state.js`
-and the error handling for offline nodes in `lib/Socket/messages-recv.js`.
+and the error handling for offline nodes in `lib/Socket/messages-recv.js`. In 2.7.0 the node forms for linking groups to
+communities (`links`, `unlink`, `sub_groups`, `linked_groups_participants`, `delete_parent` in `lib/Socket/communities.js`)
+follow Baileys 7.2.x; the code itself was written new.
+
+## Ideas from whalibmob — no code
+
+For 2.7.0 the public documentation and the published package of whalibmob were read (never run) to learn protocol facts:
+the `passkey_prologue_request` notification, the error codes of a refused `pair-success`, the `before` paging and `view`
+receipts of channels and the limits for buttons and lists. No source code was taken over. Its registration, attestation
+and push parts were deliberately not adopted.
 
 ## Dependency `@neelegirly/libsignal` — GPL-3.0
 
