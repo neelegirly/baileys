@@ -11,7 +11,7 @@ const { setTimeout: sleep } = require('node:timers/promises')
 const { WebSocketServer } = require('ws')
 const lib = require('../../lib')
 const { proto } = require('../../WAProto')
-const { Curve, signedKeyPair, sha256, hkdf, aesEncryptGCM, aesDecryptGCM } = require('../../lib/Utils/crypto')
+const { Curve, signedKeyPair, sha256, hkdf, hmacSign, aesEncryptGCM, aesDecryptGCM, aesEncryptCTR, aesDecryptCTR, derivePairingCodeKey } = require('../../lib/Utils/crypto')
 const { makeLibSignalRepository } = require('../../lib/Signal/libsignal')
 const { encodeBinaryNode, decodeBinaryNode, getBinaryNodeChild, getBinaryNodeChildren } = require('../../lib/WABinary')
 const { NOISE_WA_HEADER, NOISE_MODE } = lib
@@ -224,6 +224,51 @@ const warte = async (pruefe, was, ms = 4000) => {
 	}
 }
 
+/**
+ * Künstliches Telefon für die Kopplung per Pairing-Code: rechnet das echte Protokoll von der anderen Seite.
+ * `hello` beantwortet companion_hello so, als wäre `code` eingetippt worden; `finish` prüft companion_finish und leitet dasselbe
+ * adv-Geheimnis ab; `pairSuccess` ist die gültig unterschriebene Bestätigung.
+ */
+const telefon = () => {
+	const S = 's.whatsapp.net'
+	const identitaet = Curve.generateKeyPair()
+	const fluechtig = Curve.generateKeyPair()
+	let geraet, geheimnis
+	const teil = (n, tag) => Buffer.from(getBinaryNodeChild(getBinaryNodeChild(n, 'link_code_companion_reg'), tag).content)
+	return {
+		hello: async (node, code) => {
+			const w = teil(node, 'link_code_pairing_wrapped_companion_ephemeral_pub')
+			geraet = aesDecryptCTR(w.subarray(48), await derivePairingCodeKey(code, w.subarray(0, 32)), w.subarray(32, 48))
+			const salt = Buffer.alloc(32, 5), vektor = Buffer.alloc(16, 6)
+			return { tag: 'notification', attrs: { id: 'H1', from: S, type: 'link_code_companion_reg', t: '1' }, content: [{ tag: 'link_code_companion_reg', attrs: { stage: 'primary_hello' }, content: [
+				{ tag: 'link_code_pairing_ref', attrs: {}, content: Buffer.from('ref') },
+				{ tag: 'primary_identity_pub', attrs: {}, content: Buffer.from(identitaet.public) },
+				{ tag: 'link_code_pairing_wrapped_primary_ephemeral_pub', attrs: {}, content: Buffer.concat([salt, vektor, aesEncryptCTR(fluechtig.public, await derivePairingCodeKey(code, salt), vektor)]) }
+			] }] }
+		},
+		finish: async (node) => {
+			const w = teil(node, 'link_code_pairing_wrapped_key_bundle')
+			const gemeinsam = Curve.sharedKey(fluechtig.private, geraet)
+			const klar = aesDecryptGCM(w.subarray(44), await hkdf(gemeinsam, 32, { salt: w.subarray(0, 32), info: 'link_code_pairing_key_bundle_encryption_key' }), w.subarray(32, 44), Buffer.alloc(0))
+			if (!klar.subarray(32, 64).equals(Buffer.from(identitaet.public))) throw new Error('companion_finish nennt einen anderen Telefonschlüssel')
+			geheimnis = await hkdf(Buffer.concat([gemeinsam, Curve.sharedKey(identitaet.private, klar.subarray(0, 32)), klar.subarray(64)]), 32, { info: 'adv_secret' })
+			return geheimnis.toString('base64')
+		},
+		/** ohne `finish` (QR) gilt das Geheimnis aus den Zugangsdaten */
+		pairSuccess: (creds, jid = `${ICH.pn}:${ICH.geraet}@${S}`, lid = `${ICH.lid}:${ICH.geraet}@lid`) => {
+			const details = proto.ADVDeviceIdentity.encode({ rawId: 1, timestamp: 1, keyIndex: 1 }).finish()
+			const accountSignature = Curve.sign(identitaet.private, Buffer.concat([Buffer.from([6, 0]), details, creds.signedIdentityKey.public]))
+			const konto = proto.ADVSignedDeviceIdentity.encode({ details, accountSignatureKey: identitaet.public, accountSignature }).finish()
+			const hmac = hmacSign(konto, geheimnis || Buffer.from(creds.advSecretKey, 'base64'))
+			return { tag: 'iq', attrs: { id: 'P1', from: S, type: 'set', xmlns: 'md' }, content: [{ tag: 'pair-success', attrs: {}, content: [
+				{ tag: 'device-identity', attrs: {}, content: proto.ADVSignedDeviceIdentityHMAC.encode({ details: konto, hmac }).finish() },
+				{ tag: 'device', attrs: { jid, lid } },
+				{ tag: 'platform', attrs: { name: 'android' } }
+			] }] }
+		}
+	}
+}
+
 const zahl = (n, len) => { const b = Buffer.alloc(len); b.writeUIntBE(n, 0, len); return b }
 /** Gegenstelle mit eigenem Signal-Speicher; `bundle(jid)` liefert wie der Server je Abfrage einen neuen Einmal-Prekey */
 const gegenstelle = () => {
@@ -267,4 +312,4 @@ const aufraeumen = async () => {
 	net.Socket.prototype.connect = originalConnect
 }
 
-module.exports = { lib, proto, ICH, start, warte, sleep, ergebnis, fehler, gegenstelle, speicher, nachAussen, aufraeumen, getBinaryNodeChild, getBinaryNodeChildren }
+module.exports = { telefon, lib, proto, ICH, start, warte, sleep, ergebnis, fehler, gegenstelle, speicher, nachAussen, aufraeumen, getBinaryNodeChild, getBinaryNodeChildren }

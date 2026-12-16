@@ -74,12 +74,15 @@ Die Sitzungsdateien behalten ihr Format. Hin- und Rückweg zwischen 2.5.1 und 2.
   selbst lange genug warten — nicht in einer Schleife anfragen.
 - **Anders: Ohne Wunschcode ist der Pairing-Code zufällig.** Bisher war es immer `ONIMAIII`, der feste Wert ist öffentlich bekannt. Ein
   Wunschcode als zweites Argument geht weiter.
-- **Anders: `requestPairingCode` lehnt bei einer verknüpften Sitzung ab** (Status 409, erkannt an `creds.account`). Bisher gingen dabei
+- **Anders: `requestPairingCode` lehnt bei einer verknüpften Sitzung ab** (Status 409, erkannt an Konto oder Gerätenummer). Bisher gingen dabei
   Gerätenummer und LID in `creds.me` verloren. An den Zugangsdaten ändert sich nichts.
 - Nach einem angeforderten, aber nie bestätigten Code meldet sich die nächste Verbindung als neues Gerät an. Bisher meldete sie sich nur mit
   der Telefonnummer an, also für ein Gerät, das es nicht gibt. Verknüpfte Sitzungen sind nicht betroffen: Konto und Gerätenummer
-  speichert `pair-success` zusammen, und eines von beiden genügt für die gewohnte Anmeldung. Neu: `isUnconfirmedPairing`.
-- Nach `pair-success` steht `creds.registered` auf `true`, auch beim Koppeln per QR. Das schützt die Sitzung auch beim Rückweg auf
+  speichert `pair-success` zusammen, und eines von beiden genügt für die gewohnte Anmeldung. Neu: `isLinkedDevice` und `isUnconfirmedPairing`.
+- **Anders: `creds.registered` wird erst mit `pair-success` `true`**, nicht mehr schon nach dem Eintippen des Codes. Bricht die Kopplung
+  dazwischen ab, gilt die Sitzung weiter als nicht verknüpft, und ein neuer Code geht. Wer selbst `registered` abfragt, um einen Code
+  anzufordern: `isLinkedDevice(creds)` benutzen und nach einem Abbruch nicht von selbst neu anfordern.
+- Beim Koppeln per QR wird `registered` jetzt ebenfalls gesetzt. Das schützt die Sitzung auch beim Rückweg auf
   ältere Fassungen von `@neelegirly/wa-api`, die nur dieses Feld prüfen.
 - Unbekannte Browser-/App-Namen werden bei der Code-Anfrage als `Chrome (Mac OS)` gemeldet (neu:
   `getPairingCodePlatform`); bekannte Namen bleiben.
