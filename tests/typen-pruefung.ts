@@ -26,3 +26,5 @@ async function probe() {
     return [k, a, v, s, e, st, n, link, add, ref, code, n2]
 }
 makeWASocket({ auth: {} as any, expectedPhoneNumber: '15550100009' })
+import { downloadContentFromMessage } from '../lib'
+downloadContentFromMessage({ directPath: '/x', mediaKey: new Uint8Array(32), fileSha256: new Uint8Array(32) }, 'image', { verifyChecksum: false, checksums: { fileSha256: 'abc' } })

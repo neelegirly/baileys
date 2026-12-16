@@ -90,6 +90,23 @@ test('Upload: abgelaufenes Token (401) wird genau einmal erneuert; Originaldatei
 		assert.ok(teil.equals(inhalt.subarray(100, 300)))
 		// ohne Prüfsummen in der Nachricht (ältere Absender) wie bisher
 		assert.ok((await laden({ ...doc, fileSha256: undefined, fileEncSha256: undefined })).equals(inhalt))
+		// App-State (wie Verlauf, Vorschaubilder): von selbst keine Prüfung wie bis 2.6.0, nur mit ausdrücklichem checksums
+		const blob = crypto.randomBytes(5000)
+		const enc = await lib.encryptedStream(blob, 'md-app-state')
+		try {
+			ablage.set('/v/t62/app', fs.readFileSync(enc.encFilePath))
+		} finally {
+			for (const f of enc.tmpFiles) fs.rmSync(f, { force: true })
+		}
+		const appState = async (opts = {}) => {
+			const stream = await lib.downloadContentFromMessage({ directPath: '/v/t62/app', mediaKey: enc.mediaKey, fileSha256: sha(Buffer.from('anders')) }, 'md-app-state', { host: srv.host, options: { httpsAgent: srv.agent }, ...opts })
+			const teile = []
+			for await (const c of stream) teile.push(c)
+			return Buffer.concat(teile)
+		}
+		assert.ok((await appState()).equals(blob))
+		await assert.rejects(appState({ checksums: { fileSha256: sha(Buffer.from('anders')) } }), /checksum mismatch \(fileSha256\)/)
+		assert.ok((await appState({ checksums: { fileSha256: enc.fileSha256, fileEncSha256: enc.fileEncSha256 } })).equals(blob))
 	} finally {
 		fs.rmSync(ordner, { recursive: true, force: true })
 		await t.stop()

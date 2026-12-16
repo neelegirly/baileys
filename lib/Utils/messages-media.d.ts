@@ -95,6 +95,10 @@ export type MediaDownloadOptions = {
     options?: AxiosRequestConfig<{}>
     /** eigener Medien-Host statt des Standard-Hosts (nur wenn du ihn selbst betreibst) */
     host?: string
+    /** seit 2.7.0: false schaltet die Prüfsummen-Prüfung beim vollständigen Download ab */
+    verifyChecksum?: boolean
+    /** seit 2.7.0: ausdrückliche Prüfsummen (Buffer, Uint8Array oder base64), auch für Verlauf/App-State/Vorschaubilder */
+    checksums?: { fileSha256?: Uint8Array | string | null, fileEncSha256?: Uint8Array | string | null }
 }
 
 export declare const getUrlFromDirectPath: (directPath: string, host?: string) => string

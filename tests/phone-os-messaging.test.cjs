@@ -232,6 +232,12 @@ test('Versand an die Gegenstelle: Text, Zitat, Reaktion, Bearbeiten, Weiterleite
 	assert.deepEqual([w.text, w.contextInfo.isForwarded, w.contextInfo.forwardingScore], ['von dir', true, 3])
 	const erzwungen = (await empfangen((await t.sock.sendMessage(ZIEL, { forward: erst, force: true })).key.id)).extendedTextMessage
 	assert.deepEqual([erzwungen.contextInfo.isForwarded, erzwungen.contextInfo.forwardingScore], [true, 1])
+	// ausdrücklich force: false (so ruft V5 auf): wie bis 2.6.0 kein Zuschlag, vorhandene Kennzeichnung bleibt
+	const alt = (await empfangen((await t.sock.sendMessage(ZIEL, { forward: fremd, force: false })).key.id)).extendedTextMessage
+	assert.deepEqual([alt.contextInfo.isForwarded, alt.contextInfo.forwardingScore], [true, 2])
+	const ohneMarke = { key: { remoteJid: ZIEL, fromMe: false, id: 'FREMD2' }, message: { conversation: 'schlicht' } }
+	const alt2 = await empfangen((await t.sock.sendMessage(ZIEL, { forward: ohneMarke, force: false })).key.id)
+	assert.notEqual((alt2.extendedTextMessage?.contextInfo ?? {}).isForwarded, true, 'V5-Aufruf mit false: fremde Nachricht wie bisher ohne Kennzeichnung')
 
 	const ort = await t.sock.sendMessage(ZIEL, { location: { degreesLatitude: 52.52, degreesLongitude: 13.405, name: 'Test' } })
 	const o = (await empfangen(ort.key.id)).locationMessage

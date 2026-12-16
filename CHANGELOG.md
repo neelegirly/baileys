@@ -37,8 +37,9 @@ kann, ist unten als **ungeprüft** markiert. Ideen und Protokollfakten teils aus
   geloggt; `sendMessage(…, { validateInteractive: 'strict' })` bricht bei Fehlern mit 400 ab, `false` schaltet ab.
   Ohne Option wird wie bisher gesendet. `getInteractiveResponse` liest Antworten aus allen vier Formaten.
   Grenzen beim verknüpften Gerät sind **ungeprüft** (nur Warnung).
-- **Anders: Weiterleiten** markiert fremde Nachrichten jetzt als weitergeleitet (wie die App); eigene nur mit `force`.
-  Die Kennzeichnung geht im Weiterleiten-Zweig nicht mehr verloren.
+- **Anders: Weiterleiten ohne `force`** markiert fremde Nachrichten jetzt als weitergeleitet (wie die App); eigene nicht.
+  `force: true` markiert immer, ausdrückliches `force: false` verhält sich wie bis 2.6.0 (so ruft V5 auf, dort ändert sich
+  nichts). Eine vorhandene Kennzeichnung geht im Weiterleiten-Zweig nicht mehr verloren.
 - Getestet bis zur entschlüsselnden Gegenstelle: Text, Zitat, Reaktion, Bearbeiten, Weiterleiten, Standort, Kontakt,
   Umfrage und Stimmen, Buttons/Listen/Native-Flow, Call-Link, Reachout-Timelock. Status, Sound-Sticker und
   Gruppenereignisse unverändert aus 2.4–2.6.
@@ -46,9 +47,11 @@ kann, ist unten als **ungeprüft** markiert. Ideen und Protokollfakten teils aus
 ### 🖼️ Medien und Verlauf
 - **Upload:** Bei 401/403 wird der Upload-Token genau einmal erneuert und derselbe Host erneut versucht. Die Originaldatei
   bleibt unverändert; offene Dateien werden immer geschlossen.
-- **Anders: Prüfsumme beim Herunterladen:** `downloadContentFromMessage` prüft `fileEncSha256` und `fileSha256` bei
-  vollständigen Downloads; Abweichung → Fehler „Media checksum mismatch“. Teil-Downloads (Range) werden nicht geprüft,
-  `verifyChecksum: false` schaltet ab, Nachrichten ohne Prüfsumme verhalten sich wie bisher.
+- **Anders: Prüfsumme beim Herunterladen:** `downloadContentFromMessage` prüft bei Nachrichten-Medien (Bild, Video, GIF,
+  PTV, Audio, PTT, Dokument, Sticker) `fileEncSha256` und `fileSha256` bei vollständigen Downloads; Abweichung → Fehler
+  „Media checksum mismatch“. Teil-Downloads (Range) werden nicht geprüft, `verifyChecksum: false` schaltet ab, Nachrichten
+  ohne Prüfsumme verhalten sich wie bisher. Verlauf, App-State und Vorschaubilder prüfen nur mit ausdrücklichem
+  `checksums` (gegen WhatsApp ungeprüft, daher kein Risiko für die Synchronisierung).
 - Verlauf: eingebetteter Verlauf (`initialHistBootstrapInlinePayload`) wird gelesen; entpackter Verlauf ist auf 256 MiB
   begrenzt (Schutz vor Zip-Bomben).
 

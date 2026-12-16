@@ -57,6 +57,9 @@ export type DownloadableMessage = {
     mediaKey?: Uint8Array | null
     directPath?: string | null
     url?: string | null
+    /** seit 2.7.0 beim Download geprüft (Nachrichten-Medien) */
+    fileSha256?: Uint8Array | null
+    fileEncSha256?: Uint8Array | null
 }
 
 export type MessageReceiptType = 'read' | 'read-self' | 'hist_sync' | 'peer_msg' | 'sender' | 'inactive' | 'played' | undefined
