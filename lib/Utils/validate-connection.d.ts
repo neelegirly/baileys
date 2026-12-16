@@ -11,3 +11,5 @@ export declare const configureSuccessfulPairing: (stanza: BinaryNode, { advSecre
     reply: BinaryNode
 }
 export declare const encodeSignedDeviceIdentity: (account: proto.IADVSignedDeviceIdentity, includeSignatureKey: boolean) => Uint8Array
+/** Rest einer angeforderten, nie bestätigten Kopplung: `me` ohne Gerätenummer und ohne Konto */
+export declare const isUnconfirmedPairing: (creds: Pick<AuthenticationCreds, 'me' | 'account'>) => boolean

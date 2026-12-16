@@ -225,8 +225,8 @@ start().catch(console.error)
 ```
 
 > [!TIP]
-> **Pairing-Code statt QR:** `await sock.requestPairingCode(nummer)` (`nummer` = Rufnummer international, nur Ziffern, ohne `+`). Der Fork setzt dabei einen
-> festen 8-stelligen Code (Standard `ONIMAIII`); ein eigener Code geht als zweites Argument, genau 8 Zeichen.
+> **Pairing-Code statt QR:** `await sock.requestPairingCode(nummer)` (`nummer` = Rufnummer international, nur Ziffern, ohne `+`). Der Code ist
+> zufällig; ein eigener geht als zweites Argument, genau 8 Zeichen. Ein schon verknüpftes Gerät bekommt keinen Code (Fehler, Status 409).
 >
 > **Statuscode 405** bei `connection.update` heißt meist „Client veraltet“: Version mit `fetchLatestBaileysVersion()` neu
 > holen und neu verbinden. `@neelegirly/wa-api` macht das automatisch.

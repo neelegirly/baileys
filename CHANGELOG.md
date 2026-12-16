@@ -72,6 +72,15 @@ Die Sitzungsdateien behalten ihr Format. Hin- und Rückweg zwischen 2.5.1 und 2.
 - **Anders:** `requestPairingCode` wartet auf die Antwort von WhatsApp und **wirft** bei Ablehnung (`error.data`, z. B. 429)
   oder Zeitüberschreitung; die halb gesetzten Zugangsdaten werden zurückgenommen. Wer den Aufruf wiederholt, muss
   selbst lange genug warten — nicht in einer Schleife anfragen.
+- **Anders: Ohne Wunschcode ist der Pairing-Code zufällig.** Bisher war es immer `ONIMAIII`, der feste Wert ist öffentlich bekannt. Ein
+  Wunschcode als zweites Argument geht weiter.
+- **Anders: `requestPairingCode` lehnt bei einer verknüpften Sitzung ab** (Status 409, erkannt an `creds.account`). Bisher gingen dabei
+  Gerätenummer und LID in `creds.me` verloren. An den Zugangsdaten ändert sich nichts.
+- Nach einem angeforderten, aber nie bestätigten Code meldet sich die nächste Verbindung als neues Gerät an. Bisher meldete sie sich nur mit
+  der Telefonnummer an, also für ein Gerät, das es nicht gibt. Verknüpfte Sitzungen sind nicht betroffen: Konto und Gerätenummer
+  speichert `pair-success` zusammen, und eines von beiden genügt für die gewohnte Anmeldung. Neu: `isUnconfirmedPairing`.
+- Nach `pair-success` steht `creds.registered` auf `true`, auch beim Koppeln per QR. Das schützt die Sitzung auch beim Rückweg auf
+  ältere Fassungen von `@neelegirly/wa-api`, die nur dieses Feld prüfen.
 - Unbekannte Browser-/App-Namen werden bei der Code-Anfrage als `Chrome (Mac OS)` gemeldet (neu:
   `getPairingCodePlatform`); bekannte Namen bleiben.
 - `companion_reg_refresh` erneuert das QR-Geheimnis und den QR.
@@ -88,13 +97,12 @@ Die Sitzungsdateien behalten ihr Format. Hin- und Rückweg zwischen 2.5.1 und 2.
 
 ### 🧩 Sonstiges
 - `engines.node` ist jetzt `>=20.3.0`: Schon `lru-cache` 11 verlangt das, die bisherige Angabe 16 stimmte nicht. Die 3 kommt von `AbortSignal.any` beim Medien-Download.
-- Neue Tests `tests/upstream-7-2-2.test.cjs`, `tests/schluessel-und-zugangsdaten.test.cjs` und
+- Neue Tests `tests/upstream-7-2-2.test.cjs`, `tests/kopplungsschutz.test.cjs`, `tests/schluessel-und-zugangsdaten.test.cjs` und
   `tests/temporaere-dateien.test.cjs`. Alle Tests laufen unter Node 20, 22 und 24.
 
 ### Bewusst nicht übernommen
-Rust-Kern für Signal, Anrufe mit Ton, Nachrichtenverlauf für neue Gruppenmitglieder, Retry-Antwort mit Grund,
-Neuregistrierung nach abgebrochener Kopplung. Die ersten drei wären eine Umstellung, die letzten beiden brauchen
-einen Test mit echtem Konto.
+Rust-Kern für Signal, Anrufe mit Ton, Nachrichtenverlauf für neue Gruppenmitglieder, Retry-Antwort mit Grund.
+Die ersten drei wären eine Umstellung, die letzte braucht einen Test mit echtem Konto.
 
 ## v2.5.1 – 📮 Nachsenden wieder zuverlässig („Warte auf diese Nachricht“)
 
