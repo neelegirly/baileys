@@ -17,7 +17,8 @@ export declare const makeNewsletterSocket: (config: SocketConfig) => {
     newsletterCreate: (name: string, description?: string, picture?: WAMediaUpload) => Promise<NewsletterMetadata>
     newsletterQuery: (jid: string, type: string, content: BinaryNode) => Promise<BinaryNode>
     newsletterWMexQuery: (jid?: string | undefined, query_id: number, content: BinaryNode) => Promise<BinaryNode>
-    newsletterMetadata: (type: 'invite' | 'jid', key: string, role?: NewsletterViewRole) => Promise<NewsletterMetadata>
+    /** options.strict: klare Fehler statt der 2.6.0-Form (Vorgabe aus der Socket-Option newsletterErrors) */
+    newsletterMetadata: (type: 'invite' | 'jid', key: string, role?: NewsletterViewRole, options?: { strict?: boolean }) => Promise<NewsletterMetadata>
     newsletterFetchAllParticipating: () => Promise<{
     	[_: string]: NewsletterMetadata
     }>
@@ -27,7 +28,12 @@ export declare const makeNewsletterSocket: (config: SocketConfig) => {
     newsletterDelete: (jid: string) => Promise<void>
     /**if code wasn't passed, the reaction will be removed (if is reacted) */
     newsletterReactMessage: (jid: string, server_id: string, code?: string) => Promise<void>
-    newsletterFetchMessages: (type: 'invite' | 'jid', key: string, count: number, after?: number) => Promise<NewsletterFetchedUpdate[]>
+    /** Ohne after/before die neuesten Beiträge; `{ before }` blättert zurück. Bis 2.6.0 stand fest after=100 */
+    newsletterFetchMessages: (type: 'invite' | 'jid', key: string, count: number, after?: number | string | { before?: number | string, after?: number | string }, options?: { before?: number | string, after?: number | string }) => Promise<NewsletterFetchedUpdate[]>
+    /** Beiträge als gesehen melden; Ergebnis: die gemeldeten Server-IDs (nur ganze Zahlen, ohne Doppelte) */
+    newsletterMarkViewed: (jid: string, serverIds: number | string | Array<number | string>) => Promise<string[]>
+    /** w:mex-Änderung; eine Ablehnung kommt immer als Fehler an (data.errors) */
+    newsletterWMexMutation: (jid: string | undefined, queryId: string, content?: object) => Promise<BinaryNode>
     newsletterFetchUpdates: (jid: string, count: number, after?: number, since?: number) => Promise<NewsletterFetchedUpdate[]>
     groupQuery: (jid: string, type: string, content: BinaryNode) => Promise<BinaryNode>
     groupMetadata: (jid: string) => Promise<import("../Types").GroupMetadata>
@@ -151,4 +157,7 @@ export declare const makeNewsletterSocket: (config: SocketConfig) => {
     fetchNewChatMessageCap: () => Promise<import("../Types").NewChatMessageCapInfo>
 }
 
-export declare const extractNewsletterMetadata: (node: BinaryNode, isCreate?: boolean) => NewsletterMetadata
+/** Ohne options.strict genau wie 2.6.0 (fehlende Felder ergeben einen TypeError) */
+export declare const extractNewsletterMetadata: (node: BinaryNode, isCreate?: boolean, options?: { strict?: boolean }) => NewsletterMetadata
+/** w:mex-Antwort lesen; errors → Boom 'Newsletter GraphQL request returned errors' mit data.errors, unlesbares JSON → 502 */
+export declare const parseNewsletterMexResult: (node: BinaryNode) => { data?: any, errors?: any[] }

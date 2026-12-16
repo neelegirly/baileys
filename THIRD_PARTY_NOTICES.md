@@ -26,12 +26,26 @@ and the error handling for offline nodes in `lib/Socket/messages-recv.js`. In 2.
 communities (`links`, `unlink`, `sub_groups`, `linked_groups_participants`, `delete_parent` in `lib/Socket/communities.js`)
 follow Baileys 7.2.x; the code itself was written new.
 
-## Ideas from whalibmob — no code
+## Ideas from whalibmob — no code (corrected 2026-12-16)
 
-For 2.7.0 the public documentation and the published package of whalibmob were read (never run) to learn protocol facts:
-the `passkey_prologue_request` notification, the error codes of a refused `pair-success`, the `before` paging and `view`
-receipts of channels and the limits for buttons and lists. No source code was taken over. Its registration, attestation
-and push parts were deliberately not adopted.
+For 2.7.0 the public documentation and the published package of whalibmob 5.41.18 (MIT, Copyright (c) 2024 Kunboruto20)
+were read, never run, to learn which features exist: the `passkey_prologue_request` notification, the answer to a refused
+`pair-success`, the `before` paging and `view` receipts of channels, the limits for buttons and lists, and the rules for
+view-once and disappearing messages in a store. Its registration, attestation and push parts were deliberately not
+adopted.
+
+Correction: an internal review of the first 2.7.0 candidate (2026-12-16) found two small places that followed whalibmob
+too closely in structure and naming — the refusal of a `pair-success` in `lib/Utils/validate-connection.js` (an object
+`PAIR_ERROR` with the keys `HMAC`/`SIGNATURE`/`INTERNAL`, `pairFailure`, `err.pairError`, compare whalibmob
+`lib/CompanionPairing.js`) and `newsletterMarkViewed` in `lib/Socket/newsletter.js` (compare whalibmob `lib/Client.js`
+`markNewsletterViewed`). Both were rewritten before any release with their own structure, names and messages
+(`pairingRejected`, `pairRejectionNode`, `newsletterServerIds`, `newsletterViewReceipt`). A line and token comparison
+against whalibmob 5.41.18 (package sha256 `a4a8be10…a650`) afterwards finds only generic lines in these files (for
+example `return true`). What stays the same are wire values that every client must send: the codes and short texts of the
+`<error>` answer (`401 hmac-mismatch`, `401 signature-mismatch`, `500 internal-error`) and the form of a channel `view`
+receipt (`receipt type="view"` with `list`/`item server_id`). The same values are used by whatsmeow (`pair.go`,
+`newsletter.go`, MPL-2.0, Copyright (c) 2021 Tulir Asokan); they were checked there as protocol evidence only, no code
+was taken from whatsmeow either.
 
 ## Dependency `@neelegirly/libsignal` — GPL-3.0
 

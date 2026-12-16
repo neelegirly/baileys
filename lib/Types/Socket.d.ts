@@ -70,9 +70,15 @@ export type SocketConfig = {
     qrTimeout?: number
     /**
      * Nur dieses Konto darf sich verknüpfen (Ziffern einer Nummer oder JID). Ein anderes Konto im pair-success wird abgelehnt (Verbindung endet
-     * mit 403, data.reason 'expected-phone-number'), nichts wird gespeichert. Ohne Angabe wie bisher.
+     * mit 400, data.reason 'expected-phone-number'; bewusst nicht 403 = „gesperrt“), nichts wird gespeichert. Ohne Angabe wie bisher.
      */
     expectedPhoneNumber?: string
+    /**
+     * Fehlerform der Kanal-Aufrufe. 'compat' (Vorgabe): wie 2.6.0 — newsletterMetadata/newsletterCreate werfen bei fehlenden Feldern den
+     * bisherigen TypeError, abgelehnte Änderungen (folgen, Name, löschen …) stehen nur im Protokoll. 'strict': klare Boom-Fehler
+     * (data.errors, 404 nur bei ausdrücklich null, Teil-Metadaten mit incomplete). Onimai V5 braucht 'compat'.
+     */
+    newsletterErrors?: 'compat' | 'strict'
     /** provide an auth state object to maintain the auth state */
     auth: AuthenticationState
     /** manage history processing with this control by default will sync up everything */

@@ -46,6 +46,8 @@ export type NewsletterMetadata = {
     verification: NewsletterVerification
     /**viewer metadata */
     viewer_metadata: NewsletterViewerMetadata
+    /** nur mit newsletterErrors 'strict' bzw. { strict: true }: thread_metadata oder state fehlten, die übrigen Felder sind dann undefined */
+    incomplete?: true
 }
 
 export type SubscriberAction = 'promote' | 'demote'

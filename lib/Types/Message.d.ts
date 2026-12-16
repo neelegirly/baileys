@@ -436,6 +436,11 @@ export type MiscMessageGenerationOptions = MinimalRelayOptions & {
     broadcast?: boolean
     newsletter?: boolean
     additionalNodes?: BinaryNode[]
+    /**
+     * Vorprüfung für Buttons, Listen, Carousels (seit 2.7.0): ohne Angabe nur Warnungen im Protokoll, 'strict' bricht bei Formfehlern
+     * mit 400 ab, false schaltet die Prüfung aus
+     */
+    validateInteractive?: boolean | 'strict'
 }
 
 export type MessageGenerationOptionsFromContent = MiscMessageGenerationOptions & {

@@ -3,11 +3,13 @@
 ## v2.7.0 – 📡 Messaging Next Generation: Communities, Kanäle, Kopplungsschutz, Medienprüfung (Kandidat, nicht veröffentlicht)
 
 MINOR: Sitzungsordner bleiben unverändert, keine Signatur eines bestehenden Exports wird enger. Einige Abläufe verhalten
-sich anders (unten mit „**Anders:**“ markiert). Benötigt `@neelegirly/libsignal` **1.1.0** (Signaturen etwa zehnmal
+sich anders (unten mit „**Anders:**“ markiert). Zweite Fassung des Kandidaten nach einer unabhängigen Prüfung am
+16.12. (Abschnitt „Nachbesserung“ unten). Benötigt `@neelegirly/libsignal` **1.1.0** (Signaturen etwa zehnmal
 schneller, Byte für Byte wie bisher). Getestet gegen die lokale WhatsApp-Attrappe (echter Noise-Handshake auf 127.0.0.1)
 und eine entschlüsselnde Gegenstelle, **nicht** mit einem echten Konto: alles, was nur WhatsApp selbst beantworten
-kann, ist unten als **ungeprüft** markiert. Ideen und Protokollfakten teils aus der Doku/Analyse von whalibmob
-(nur gelesen, kein Code übernommen; Registrierung, Attestierung und Push von dort bewusst nicht).
+kann, ist unten als **ungeprüft** markiert. Ideen teils aus der Doku/Analyse von whalibmob (nur gelesen, nie ausgeführt;
+Registrierung, Attestierung und Push von dort bewusst nicht). Zwei Stellen der ersten Fassung lehnten sich in Aufbau und
+Namen zu eng an whalibmob an; sie sind neu geschrieben (siehe „Nachbesserung“ und `THIRD_PARTY_NOTICES.md`).
 
 ### 🔐 Kopplung
 - **Passkey-Anforderung erkannt:** Verlangt WhatsApp beim Verknüpfen einen Passkey (`passkey_prologue_request`), meldet
@@ -15,20 +17,34 @@ kann, ist unten als **ungeprüft** markiert. Ideen und Protokollfakten teils aus
   Fremde Absender und bereits verknüpfte Geräte lösen nichts aus. Die Passkey-Unterschrift selbst gibt es nicht (offen).
   **Ungeprüft** gegen WhatsApp.
 - **`expectedPhoneNumber` (neu, optional):** Meldet sich im `pair-success` ein anderes Konto, wird abgelehnt
-  (`iq type=error` 500), die Verbindung endet mit 403 (`data.reason: 'expected-phone-number'`), nichts wird gespeichert.
+  (`iq type=error` 500), die Verbindung endet mit **400** (`data.reason: 'expected-phone-number'`), nichts wird gespeichert.
+  Bewusst nicht 403: Das liest wa-api 1.11.0 als „Nummer gesperrt“ und sperrt jeden Neuversuch; 401 löschte den Ordner.
 - **Kopplungs-Kennung:** Ein `primary_hello` mit fremder Kennung (nicht die der laufenden Code-Anfrage) wird ignoriert.
 - **Absagen wie WhatsApp:** falsches HMAC → 401 `hmac-mismatch`, falsche Unterschrift → 401 `signature-mismatch`, sonst
-  500 `internal-error` an den Server. **Anders:** Der lokale Fehler hat immer Status 500 — nie 401, damit kein Bot einen
-  Kopplungsfehler als Abmeldung liest und Sitzungsordner löscht.
+  500 `internal-error` an den Server (Protokollwerte). Neue Helfer `pairingRejected(message, reason)` und
+  `pairRejectionNode(id, reason)`; der Fehler trägt `pairRejectReason`. **Anders:** Der lokale Fehler hat immer Status
+  500 — nie 401, damit kein Bot einen Kopplungsfehler als Abmeldung liest und Sitzungsordner löscht.
 
 ### 🏘️ Communities, 📢 Kanäle, 👥 Gruppen
 - Neu: `communityLinkGroup`, `communityUnlinkGroup`, `communityFetchLinkedGroups`, `communityFetchLinkedGroupsParticipants`,
   `communityDeactivate(jid, { confirm: true })` (ohne Bestätigung wird nichts gesendet). Knotenform wie WhiskeySockets
   7.2.x (MIT), Code eigen.
 - Kanäle: `newsletterFetchMessages(…, { before })` blättert zurück, `newsletterMarkViewed(jid, serverIds)` zählt Beiträge
-  als gesehen. **Anders:** Ohne Angabe kommen die neuesten Beiträge (bis 2.6.0 stand fest `after=100`). **Anders:**
-  Abgelehnte Kanal-Änderungen (folgen, stummschalten, umbenennen, …) werfen jetzt einen Fehler mit dem Code von WhatsApp,
-  statt still zu scheitern; unbekannter Kanal → 404, fehlende Antwort → 502, unbekannte Aktion → 400 ohne Versand.
+  als gesehen (nur ganze Zahlen, jede einmal; Ergebnis: die gemeldeten IDs). **Anders:** Ohne Angabe kommen die neuesten
+  Beiträge (bis 2.6.0 stand fest `after=100`; **ungeprüft**, ob WhatsApp beide Formen gleich beantwortet). Fehlt der
+  `messages`-Knoten, kommt 502 statt eines TypeError. Unbekannte `newsletterAction` → 400 ohne Versand.
+- **Fehlerform der Kanal-Aufrufe wählbar** (Socket-Option `newsletterErrors`, Baustein 8):
+  - `'compat'` (**Vorgabe**): genau wie 2.6.0. `newsletterMetadata`/`newsletterCreate` lesen die Antwort unverändert —
+    fehlen Felder, kommt derselbe TypeError wie bisher; abgelehnte Änderungen (folgen, umbenennen, löschen …) werfen
+    nicht und stehen nur im Protokoll. Onimai V5 (`lib/waKanal.js`) braucht diese Formen: An ihnen erkennt es, wann es
+    mit der eigenen rc14-Abfrage nachfragt und einen zweiten Beleg holt, bevor ein Kanal als gelöscht gilt.
+  - `'strict'`: klare Fehler. Abgelehnte Abfrage → Boom „Newsletter GraphQL request returned errors“, die Liste steht in
+    `data.errors` (der Servertext bewusst nicht in der Meldung: „Persisted query not found“ sagt etwas über die Abfrage,
+    nicht über den Kanal). 404 „Newsletter not found“ nur, wenn WhatsApp den Kanal ausdrücklich mit `null` und ohne
+    `errors` beantwortet; keine Kanaldaten → 502; fehlen nur `thread_metadata` oder `state`, kommen Teil-Metadaten mit
+    `incomplete: true`. Je Aufruf: `newsletterMetadata(type, key, role, { strict: true })`. **Nicht für V5**, bevor V5
+    angepasst ist (im Sandkasten 12 rote V5-Tests mit strict).
+  - Neu `newsletterWMexMutation(jid, queryId, content)`: meldet Ablehnungen immer als Fehler.
 - `groupParticipantsUpdate(…, 'add')`: Bei 403 liegt der Einladungscode als `addRequest: { code, expiration }` bei.
 - **Anders:** `createCallLink` wirft 502, wenn WhatsApp keinen Token liefert (bisher kam „…/undefined“ zurück).
 
@@ -37,9 +53,12 @@ kann, ist unten als **ungeprüft** markiert. Ideen und Protokollfakten teils aus
   geloggt; `sendMessage(…, { validateInteractive: 'strict' })` bricht bei Fehlern mit 400 ab, `false` schaltet ab.
   Ohne Option wird wie bisher gesendet. `getInteractiveResponse` liest Antworten aus allen vier Formaten.
   Grenzen beim verknüpften Gerät sind **ungeprüft** (nur Warnung).
-- **Anders: Weiterleiten ohne `force`** markiert fremde Nachrichten jetzt als weitergeleitet (wie die App); eigene nicht.
-  `force: true` markiert immer, ausdrückliches `force: false` verhält sich wie bis 2.6.0 (so ruft V5 auf, dort ändert sich
-  nichts). Eine vorhandene Kennzeichnung geht im Weiterleiten-Zweig nicht mehr verloren.
+- **Anders: Weiterleiten.** Über `sendMessage(jid, { forward })` hat 2.6.0 nie als weitergeleitet markiert, weil
+  `contextInfo` überschrieben wurde. 2.7.0: ohne `force` werden fremde Nachrichten markiert (wie die App), eigene nicht;
+  `force: true` markiert immer; `force: false` markiert nicht neu, behält aber eine schon vorhandene Markierung samt
+  Zähler (z. B. `forwardingScore` 2 bleibt; 2.6.0 ließ sie fallen). Für V5 heißt das: `m.forward(jid)` (Vorgabe
+  `force: false`) markiert wie bisher nichts neu, eine schon vorhandene Markierung bleibt jetzt aber stehen;
+  `copyNForward` liefert in beiden Fassungen dasselbe (gemessen mit `generateWAMessageContent`).
 - Getestet bis zur entschlüsselnden Gegenstelle: Text, Zitat, Reaktion, Bearbeiten, Weiterleiten, Standort, Kontakt,
   Umfrage und Stimmen, Buttons/Listen/Native-Flow, Call-Link, Reachout-Timelock. Status, Sound-Sticker und
   Gruppenereignisse unverändert aus 2.4–2.6.
@@ -62,12 +81,30 @@ kann, ist unten als **ungeprüft** markiert. Ideen und Protokollfakten teils aus
   `getMessageExpiry`, `toStorableMessage`. Knöpfe in einer viewOnce-Hülle zählen nicht als Einmalansicht.
 
 ### 🧹 Entfernt
-- **Anders:** `lib/Socket/registration.js` und `lib/Socket/Client/mobile-socket-client.js` (Handy-Registrierung,
-  nirgends verwendet) sind weg; wer sie über `./lib/*` direkt geladen hat, bekommt „Cannot find module“.
+- **Anders:** Die Handy-Registrierung in `lib/Socket/registration.js` und `lib/Socket/Client/mobile-socket-client.js` ist
+  entfernt (nie lauffähig: es fehlten die App-Konstanten; ein Hauptgerät lässt sich ohne die offizielle App nur mit
+  gefälschten Nachweisen registrieren). Beide Pfade bleiben als **Platzhalter** ladbar (MINOR), dieselben Namen werfen
+  bei jedem Aufruf Boom 410 `primary-registration-unavailable`; kein Netz, keine Konstanten.
+
+### 🩹 Nachbesserung nach der Prüfung vom 16.12. (vor jeder Veröffentlichung)
+- **V5-Verträglichkeit der Kanal-Fehler** (Befund „hoch“): Die erste Fassung warf bei kaputten Kanal-Antworten
+  „Newsletter not found“ bzw. „Newsletter request refused: …“; V5 las das als „Kanal schon weg“ und hätte beim Umzug einen
+  bestehenden Kanal als gelöscht verbucht. Jetzt Vorgabe `'compat'` (siehe oben): 94 Antwortformen ergeben dieselben
+  Werte bzw. Fehler wie 2.6.0, und die Kanal-Tests von V5 laufen in einem Sandkasten mit der echten Bibliothek wie mit
+  2.6.0 (144 von 148; die 4 roten brauchen Webseiten-Dateien außerhalb der Kopie und sind mit 2.5.1/2.6.0 genauso rot).
+- **Herkunft** (Befund „mittel“): Absage auf `pair-success` und `newsletterMarkViewed` neu geschrieben, ohne Aufbau und
+  Namen aus whalibmob; die Werte auf der Leitung sind Protokollwerte (auch in whatsmeow, MPL-2.0, nur als Beleg gelesen).
+- `expectedPhoneNumber` endet mit 400 statt 403; README nennt den Vorbehalt „gegen echtes WhatsApp ungeprüft“ auch im
+  Teaser und in der Versionstabelle; Typen für `validateInteractive`, `expirySweepIntervalMs`, `newsletterErrors`,
+  `newsletterMetadata(…, { strict })`, `downloadHistory(…, { maxBytes })`; Kommentar zur Verlaufsgrenze berichtigt
+  (es gab keine Option `maxHistoryBytes`); Test für die Verlaufsgrenze im Download-Weg; README-Zeile zu
+  `Socket/registration` bereinigt.
+- **Fehler aus 2.6.0 behoben:** `communityAcceptInviteV4` brach nach angenommener Einladung mit `ReferenceError: sock is
+  not defined` ab; jetzt Beitritt als Ereignis mit der eigenen Nummer (getestet).
 
 ### ✅ Tests
-- 29 neue Tests (Kopplung 7, Messaging 17, Medien/Ablage 5); gesamt 274, Node 20, 22 und 24 grün; Typprüfung der neuen
-  Schnittstellen mit `tsc --noEmit` (`tests/typen-pruefung.ts`).
+- 35 neue Tests (Kopplung 8, Messaging 19, Medien/Ablage 5, Nachbesserung 3); gesamt 280 (279 bestanden, 1 übersprungen),
+  Node 20, 22 und 24 grün; Typprüfung der neuen Schnittstellen mit `tsc --noEmit` (`tests/typen-pruefung.ts`).
 
 ### ⏳ Offen (nicht in 2.7.0)
 - Passkey-Unterschrift, tctoken beim Senden, verschlüsselte Zusätze (Reaktionen/Kommentare in Kanälen),

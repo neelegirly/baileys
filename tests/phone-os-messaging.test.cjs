@@ -98,23 +98,88 @@ test('Kanal: Zurückblättern mit before, ohne Angabe kein festes after=100 mehr
 	await t.stop()
 })
 
-test('Kanal: leerer oder unbekannter Kanal ergibt klare Fehler statt TypeError', async () => {
-	const t = await start({ antworte: (n) => {
-		if (getBinaryNodeChild(n, 'messages') && n.attrs.xmlns === 'newsletter') return ergebnis(n, [])
-		if (n.attrs.xmlns === 'w:mex') return ergebnis(n, mex({ data: { xwa2_newsletter: null } }))
-		return undefined
-	} })
-	await assert.rejects(t.sock.newsletterFetchMessages('jid', KANAL, 5), (e) => e.output.statusCode === 502)
-	await assert.rejects(t.sock.newsletterMetadata('jid', KANAL), (e) => e.output.statusCode === 404 && e.message === 'Newsletter not found')
+// Antworten wie in V5 tests/wa_kanal_umzug.test.mjs (Vorfall 05.11.) — gegen das echte WhatsApp ungeprüft
+const kanalDaten = (d, weiteres = {}) => mex({ data: { xwa2_newsletter: d }, ...weiteres })
+const AKTIV_OHNE_THREAD = { id: KANAL, state: { type: 'ACTIVE' }, thread_metadata: null, viewer_metadata: { role: 'OWNER' } }
+const VOLL = { id: KANAL, state: { type: 'ACTIVE' }, viewer_metadata: { role: 'OWNER' }, thread_metadata: { creation_time: '1700000000', name: { text: 'Kanal', update_time: '1700000001' }, description: { text: 'Text', update_time: '1700000002' }, invite: 'INV', subscribers_count: '12', verification: 'UNVERIFIED' } }
+const mexServer = (antwort) => (n) => (n.attrs.xmlns === 'w:mex' ? ergebnis(n, antwort()) : undefined)
+// V5 lib/waKanal.js liest Fehler über diese Muster (Stand 16.12.); kopiert nur für den Vergleich
+const V5_WEG = /not.?found|item-not-found|\b404\b|does ?n[o']t exist|no such|deleted|\bgone\b/i
+const V5_NULL_ABSTURZ = /cannot read propert.*\b(?:null|undefined)\b/i
+
+test('Kanal compat (Vorgabe): newsletterMetadata wirft bei kaputten Antworten wie 2.6.0 den TypeError, nie „not found“', async () => {
+	const faelle = [
+		['thread_metadata null', () => kanalDaten(AKTIV_OHNE_THREAD), "Cannot read properties of null (reading 'creation_time')"],
+		['Kanal null', () => kanalDaten(null), "Cannot read properties of null (reading 'id')"],
+		['keine Kanaldaten', () => mex({ data: {} }), "Cannot read properties of undefined (reading 'id')"],
+		['Persisted query not found', () => mex({ data: null, errors: [{ message: 'Persisted query not found' }] }), "Cannot read properties of null (reading 'xwa2_newsletter')"]
+	]
+	for (const [name, antwort, meldung] of faelle) {
+		const t = await start({ antworte: mexServer(antwort) })
+		await assert.rejects(t.sock.newsletterMetadata('jid', KANAL), (e) => {
+			assert.ok(e instanceof TypeError, name)
+			assert.equal(e.message, meldung, name)
+			assert.ok(V5_NULL_ABSTURZ.test(e.message) && !V5_WEG.test(e.message), `${name}: V5 nimmt den eigenen Rückweg`)
+			return true
+		})
+		await t.stop()
+	}
+	// Teilantwort: vollständige Daten UND errors → wie 2.6.0 die Daten
+	const t = await start({ antworte: mexServer(() => kanalDaten(VOLL, { errors: [{ message: 'ein Feld' }] })) })
+	const m = await t.sock.newsletterMetadata('jid', KANAL)
+	assert.deepEqual([m.id, m.state, m.name, m.subscribers, m.viewer_metadata.role, m.incomplete], [KANAL, 'ACTIVE', 'Kanal', 12, 'OWNER', undefined])
 	await t.stop()
 })
 
-test('Kanal: abgelehntes Folgen kommt als Fehler an, angenommenes still; unbekannte Aktion wird nicht gesendet', async () => {
+test('Kanal strict: 404 nur bei ausdrücklich null ohne errors; Teil-Metadaten mit incomplete; GraphQL-Fehler ohne Servertext in der Meldung', async () => {
+	let antwort = () => kanalDaten(null)
+	const t = await start({ antworte: mexServer(() => antwort()), config: { newsletterErrors: 'strict' } })
+	await assert.rejects(t.sock.newsletterMetadata('jid', KANAL), (e) => e.output.statusCode === 404 && e.message === 'Newsletter not found' && e.data.reason === 'newsletter-null')
+	antwort = () => kanalDaten(AKTIV_OHNE_THREAD)
+	const teil = await t.sock.newsletterMetadata('jid', KANAL)
+	assert.deepEqual([teil.id, teil.state, teil.viewer_metadata.role, teil.incomplete, teil.name, teil.picture], [KANAL, 'ACTIVE', 'OWNER', true, undefined, undefined])
+	for (const [errors, status] of [[[{ message: 'Persisted query not found' }], 400], [[{ message: 'Newsletter not found', extensions: { error_code: 404 } }], 404], [[{ message: 'deleted' }, { message: 'gone' }], 400]]) {
+		antwort = () => mex({ data: null, errors })
+		await assert.rejects(t.sock.newsletterMetadata('jid', KANAL), (e) => {
+			assert.equal(e.message, 'Newsletter GraphQL request returned errors')
+			assert.ok(!V5_WEG.test(e.message), 'Meldung sagt nichts über den Kanal')
+			assert.deepEqual(e.data.errors, errors, 'ganze Liste in data.errors')
+			assert.equal(e.output.statusCode, status)
+			return true
+		})
+	}
+	antwort = () => kanalDaten(null, { errors: [{ message: 'Rate limit' }] })
+	await assert.rejects(t.sock.newsletterMetadata('jid', KANAL), (e) => e.output.statusCode === 400 && !V5_WEG.test(e.message))
+	for (const kaputt of [() => mex({ data: {} }), () => mex({ data: null }), () => [], () => [{ tag: 'result', attrs: {}, content: Buffer.from('kein json') }]]) {
+		antwort = kaputt
+		await assert.rejects(t.sock.newsletterMetadata('jid', KANAL), (e) => e.output.statusCode === 502 && !V5_WEG.test(e.message))
+	}
+	await t.stop()
+	// je Aufruf: { strict: true } bei Vorgabe compat
+	const c = await start({ antworte: mexServer(() => kanalDaten(null)) })
+	await assert.rejects(c.sock.newsletterMetadata('jid', KANAL), (e) => e instanceof TypeError)
+	await assert.rejects(c.sock.newsletterMetadata('jid', KANAL, undefined, { strict: true }), (e) => e.output.statusCode === 404)
+	await c.stop()
+})
+
+test('Kanal: fehlt der messages-Knoten, klarer Fehler (2.6.0: TypeError) statt einer leeren Liste', async () => {
+	const t = await start({ antworte: (n) => (getBinaryNodeChild(n, 'messages') && n.attrs.xmlns === 'newsletter' ? ergebnis(n, []) : undefined) })
+	await assert.rejects(t.sock.newsletterFetchMessages('jid', KANAL, 5), (e) => e.output.statusCode === 502)
+	await t.stop()
+})
+
+test('Kanal-Änderungen: compat (Vorgabe) wirft wie 2.6.0 nicht und protokolliert; strict wirft mit data.errors; newsletterWMexMutation wirft immer', async () => {
+	const ablehnung = () => mex({ errors: [{ message: 'Not allowed', extensions: { error_code: 403 } }] })
+	const c = await start({ antworte: mexServer(ablehnung) })
+	await c.sock.newsletterFollow(KANAL)
+	await c.sock.newsletterDelete(KANAL)
+	assert.ok(c.warnungen.some((w) => /newsletter change refused/.test(String(w))), 'Ablehnung im Protokoll')
+	await assert.rejects(c.sock.newsletterWMexMutation(KANAL, lib.QueryIds.FOLLOW), (e) => e.output.statusCode === 403 && e.data.errors[0].message === 'Not allowed')
+	await c.stop()
 	let ablehnen = true
-	const t = await start({ antworte: (n) => n.attrs.xmlns === 'w:mex'
-		? ergebnis(n, mex(ablehnen ? { errors: [{ message: 'Not allowed', extensions: { error_code: 403 } }] } : { data: { xwa2_newsletter_join_v2: { id: KANAL } } }))
-		: undefined })
-	await assert.rejects(t.sock.newsletterFollow(KANAL), (e) => e.output.statusCode === 403 && /Not allowed/.test(e.message))
+	const t = await start({ antworte: mexServer(() => (ablehnen ? ablehnung() : mex({ data: { xwa2_newsletter_join_v2: { id: KANAL } } }))), config: { newsletterErrors: 'strict' } })
+	await assert.rejects(t.sock.newsletterFollow(KANAL), (e) => e.output.statusCode === 403 && e.data.errors[0].message === 'Not allowed' && !V5_WEG.test(e.message))
+	await assert.rejects(t.sock.newsletterDelete(KANAL), (e) => !V5_WEG.test(e.message))
 	ablehnen = false
 	await t.sock.newsletterFollow(KANAL)
 	const vorher = t.server.nodes.length
@@ -123,13 +188,16 @@ test('Kanal: abgelehntes Folgen kommt als Fehler an, angenommenes still; unbekan
 	await t.stop()
 })
 
-test('Kanal: Beiträge als gesehen melden (receipt type=view mit Server-IDs), Eingaben werden geprüft', async () => {
+test('Kanal: Beiträge als gesehen melden (receipt type=view mit Server-IDs), nur ganze Zahlen, jede einmal; Eingaben werden geprüft', async () => {
 	const t = await start()
-	await t.sock.newsletterMarkViewed(KANAL, [41, '42'])
+	const gemeldet = await t.sock.newsletterMarkViewed(KANAL, [41, '42', ' 41 ', 'x', -3, 1.5, null])
+	assert.deepEqual(gemeldet, ['41', '42'])
 	const r = await warte(() => t.server.nodes.find((n) => n.tag === 'receipt'), 'receipt')
-	assert.deepEqual([r.attrs.to, r.attrs.type], [KANAL, 'view'])
+	assert.deepEqual([r.attrs.to, r.attrs.type, typeof r.attrs.id], [KANAL, 'view', 'string'])
 	assert.deepEqual(getBinaryNodeChildren(getBinaryNodeChild(r, 'list'), 'item').map((i) => i.attrs.server_id), ['41', '42'])
+	assert.deepEqual(await t.sock.newsletterMarkViewed(KANAL, 7), ['7'])
 	await assert.rejects(t.sock.newsletterMarkViewed(KANAL, []), (e) => e.output.statusCode === 400)
+	await assert.rejects(t.sock.newsletterMarkViewed(KANAL, ['abc']), (e) => e.output.statusCode === 400)
 	await assert.rejects(t.sock.newsletterMarkViewed(GRUPPE_A, [1]), (e) => e.output.statusCode === 400)
 	await t.stop()
 })

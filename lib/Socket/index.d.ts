@@ -64,7 +64,8 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
     newsletterCreate: (name: string, description?: string, picture?: import("../Types").WAMediaUpload) => Promise<import("../Types").NewsletterMetadata>
     newsletterQuery: (jid: string, type: string, content: BinaryNode) => Promise<BinaryNode>
     newsletterWMexQuery: (jid?: string | undefined, query_id: number, content: BinaryNode) => Promise<BinaryNode>
-    newsletterMetadata: (type: "invite" | "jid", key: string, role?: import("../Types").NewsletterViewRole | undefined) => Promise<import("../Types").NewsletterMetadata>
+    /** options.strict: klare Fehler statt der 2.6.0-Form (Vorgabe aus der Socket-Option newsletterErrors) */
+    newsletterMetadata: (type: "invite" | "jid", key: string, role?: import("../Types").NewsletterViewRole | undefined, options?: { strict?: boolean }) => Promise<import("../Types").NewsletterMetadata>
     newsletterFetchAllParticipating: () => Promise<{
     	[_: string]: import("../Types").NewsletterMetadata
     }>
@@ -76,9 +77,9 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
     /** Ohne after/before die neuesten Beiträge; `{ before }` blättert zurück. Bis 2.6.0 stand fest after=100 */
     newsletterFetchMessages: (type: "invite" | "jid", key: string, count: number, after?: number | string | { before?: number | string, after?: number | string }, options?: { before?: number | string, after?: number | string }) => Promise<import("../Types").NewsletterFetchedUpdate[]>
     newsletterFetchUpdates: (jid: string, count: number, after?: number | undefined, since?: number | undefined) => Promise<import("../Types").NewsletterFetchedUpdate[]>
-    /** Beiträge als gesehen zählen */
-    newsletterMarkViewed: (jid: string, serverIds: number | string | Array<number | string>) => Promise<void>
-    /** w:mex-Änderung; eine Ablehnung kommt als Fehler an */
+    /** Beiträge als gesehen melden; Ergebnis: die gemeldeten Server-IDs (nur ganze Zahlen, ohne Doppelte) */
+    newsletterMarkViewed: (jid: string, serverIds: number | string | Array<number | string>) => Promise<string[]>
+    /** w:mex-Änderung; eine Ablehnung kommt immer als Fehler an (data.errors) */
     newsletterWMexMutation: (jid: string | undefined, queryId: string, content?: object) => Promise<import("..").BinaryNode>
     /** Gruppen mit einer Community verbinden; Ergebnis je Gruppe */
     communityLinkGroup: (groupJids: string | string[], parentCommunityJid: string) => Promise<{ jid: string, status: string }[]>

@@ -48,11 +48,12 @@
 
 ## 💎 WHAT'S NEW IN NEELEGIRLY ULTRA
 
-**`@neelegirly/baileys` 2.7.0** (Kandidat) bringt Communities verbinden/lösen, Kanäle zurückblättern und als gesehen
-zählen, eine Vorprüfung für Buttons/Listen/Carousels, Schutz beim Koppeln (Passkey-Meldung, `expectedPhoneNumber`),
-Prüfsummen beim Medien-Download, einmalige Token-Erneuerung beim Upload und eine Ablage, die Einmalansichten und
-selbstlöschende Nachrichten respektiert. Mit `@neelegirly/libsignal` 1.1.0 sind Signaturen etwa zehnmal schneller
-(Abschnitt „Messaging Next Generation“, Details: `CHANGELOG.md` v2.7.0).
+**`@neelegirly/baileys` 2.7.0** (Kandidat, **nur gegen eine lokale WhatsApp-Attrappe getestet, gegen das echte WhatsApp
+ungeprüft**) bringt Communities verbinden/lösen, Kanäle zurückblättern und als gesehen zählen, eine Vorprüfung für
+Buttons/Listen/Carousels, Schutz beim Koppeln (Passkey-Meldung, `expectedPhoneNumber`), Prüfsummen beim Medien-Download,
+einmalige Token-Erneuerung beim Upload und eine Ablage, die Einmalansichten und selbstlöschende Nachrichten respektiert.
+Mit `@neelegirly/libsignal` 1.1.0 sind Signaturen etwa zehnmal schneller (lokal gemessen). Vor einer Veröffentlichung
+steht ein Test mit einer autorisierten Testnummer aus (Abschnitt „Messaging Next Generation“, Details: `CHANGELOG.md` v2.7.0).
 
 **`@neelegirly/baileys` 2.6.0** ordnet Nummern bei eigenen Nachrichten der richtigen LID zu, verschickt auch dann, wenn
 einzelne Geräte abgelehnt werden, und `requestPairingCode` wirft, wenn WhatsApp die Anfrage ablehnt. Mindestens Node 20.3
@@ -741,7 +742,11 @@ await sock.communityDeactivate('1203…@g.us', { confirm: true }) // ohne confir
 
 // Kanäle: zurückblättern und als gesehen zählen
 const posts = await sock.newsletterFetchMessages('jid', '1203…@newsletter', 20, { before: 120 })
-await sock.newsletterMarkViewed('1203…@newsletter', posts.map(p => p.server_id))
+await sock.newsletterMarkViewed('1203…@newsletter', posts.map(p => p.server_id)) // → gemeldete IDs
+
+// Kanal-Fehler: Vorgabe 'compat' wirft genau wie 2.6.0 (Onimai V5 braucht das); 'strict' liefert klare Fehler
+const strict = makeWASocket({ auth: state, newsletterErrors: 'strict' })
+const meta = await sock.newsletterMetadata('jid', '1203…@newsletter', undefined, { strict: true }) // auch je Aufruf
 
 // Buttons/Listen vor dem Senden prüfen
 const check = checkInteractiveContent(content, { target: 'linked' }) // { kind, errors, warnings }
@@ -752,9 +757,11 @@ const stream = await downloadContentFromMessage(msg.message.imageMessage, 'image
 ```
 
 `makeInMemoryStore` legt empfangene Einmalansichten nur als Hülle ohne Inhalt ab und entfernt abgelaufene selbstlöschende
-Nachrichten. Herkunft: Protokollfakten teils aus der Analyse von whalibmob (nur gelesen, kein Code; deren Registrierung,
-Attestierung und Push wurden nicht übernommen), Community-Knoten nach WhiskeySockets 7.2.x (MIT), siehe
-`THIRD_PARTY_NOTICES.md`.
+Nachrichten. `expectedPhoneNumber` beendet bei einem fremden Konto mit **400** (`data.reason: 'expected-phone-number'`),
+nicht mit 403, damit Multi-Session-Wrapper das nicht als Sperre der Nummer lesen. Herkunft: Ideen aus whalibmob (nur
+gelesen, nie ausgeführt, kein Code; zwei zu eng angelehnte Stellen wurden vor jeder Veröffentlichung neu geschrieben,
+deren Registrierung, Attestierung und Push wurden nicht übernommen), Community-Knoten nach WhiskeySockets 7.2.x (MIT),
+siehe `THIRD_PARTY_NOTICES.md`.
 
 ## 🎵 Sound-Sticker (seit `2.4.0`)
 
@@ -964,7 +971,7 @@ gültig gilt**:
 + import makeWASocket from '@neelegirly/baileys'
 ```
 
-Der Fork weicht strukturell ab (eigener `Store`-Layer, `Socket/registration`, `WASignalGroup`, NEELE-Message-IDs); Code für
+Der Fork weicht strukturell ab (eigener `Store`-Layer, `WASignalGroup`, NEELE-Message-IDs); Code für
 Upstream `7.x` mit Rust-Kern ist hier nicht 1:1 übertragbar.
 
 ---
@@ -1005,7 +1012,7 @@ Alle Details stehen im **[CHANGELOG.md](https://github.com/neelegirly/baileys/bl
 
 | Version | Highlights |
 |---|---|
-| **`2.7.0`** | 📡 Communities, Kanäle, Vorprüfung interaktiver Nachrichten, Kopplungsschutz, Medien-Prüfsummen, Einmalansicht in der Ablage, libsignal `1.1.0` |
+| **`2.7.0`** (Kandidat, gegen echtes WhatsApp ungeprüft) | 📡 Communities, Kanäle, Vorprüfung interaktiver Nachrichten, Kopplungsschutz, Medien-Prüfsummen, Einmalansicht in der Ablage, libsignal `1.1.0` |
 | `2.6.0` | 🧭 LID-Zuordnung eigener Nachrichten, Versand trotz abgelehnter Geräte, Kopplung meldet Ablehnungen |
 | `2.5.1` | 📮 Nachsenden wieder zuverlässig: Schlüssel für Nummer-Adressen über die LID, eigene Sitzung je Adresse |
 | `2.5.0` | 🛡️ Sicherheitskorrekturen aus WhiskeySockets 7.0.2 + Stabilität aus 7.1.1, libsignal `1.0.37`, `noiseCertificateRoot` |

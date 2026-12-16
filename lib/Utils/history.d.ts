@@ -2,7 +2,8 @@ import { AxiosRequestConfig } from 'axios'
 import { proto } from '../../WAProto'
 import { Chat, Contact } from '../Types'
 
-export declare const downloadHistory: (msg: proto.Message.IHistorySyncNotification, options: AxiosRequestConfig<{}>) => Promise<proto.HistorySync>
+/** limits.maxBytes: Obergrenze des entpackten Verlaufs (Vorgabe 256 MiB), gilt für Download und eingebetteten Verlauf */
+export declare const downloadHistory: (msg: proto.Message.IHistorySyncNotification, options: AxiosRequestConfig<{}>, limits?: { maxBytes?: number }) => Promise<proto.HistorySync>
 
 export declare const processHistoryMessage: (item: proto.IHistorySync) => {
     chats: Chat[]

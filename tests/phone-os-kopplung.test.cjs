@@ -73,13 +73,14 @@ test('Antwort ohne Kennung (bisheriges Verhalten): primary_hello wird angenommen
 	await t.stop()
 })
 
-test('expectedPhoneNumber: anderes Konto wird abgelehnt (Absage an WhatsApp, 403, nichts gespeichert), passendes koppelt', async () => {
+test('expectedPhoneNumber: anderes Konto wird abgelehnt (Absage an WhatsApp, 400 statt 403, nichts gespeichert), passendes koppelt', async () => {
 	const t = await start({ angemeldet: false, config: { expectedPhoneNumber: '+1 555 010 0001' } })
 	const vorher = bild(t.creds)
 	t.server.sende(telefon().pairSuccess(t.creds))
 	await warte(() => t.updates.some((u) => u.connection === 'close'), 'Abbruch')
 	const zu = t.updates.find((u) => u.connection === 'close')
-	assert.equal(zu.lastDisconnect.error.output.statusCode, 403)
+	// 400, nicht 403: wa-api 1.11.0 wertet 403 als Sperre der Nummer ohne Neuversuch; 401 löschte den Sitzungsordner
+	assert.equal(zu.lastDisconnect.error.output.statusCode, 400)
 	assert.equal(zu.lastDisconnect.error.data.reason, 'expected-phone-number')
 	const absage = await warte(() => fehlerAntworten(t).length && fehlerAntworten(t), 'Absage gesendet')
 	assert.equal(absage.length, 1)
@@ -118,4 +119,19 @@ test('falsche Unterschrift im pair-success: Absage hmac-mismatch an WhatsApp, Ab
 	assert.deepEqual(getBinaryNodeChild(fehlerAntworten(t)[0], 'error').attrs, { code: '401', text: 'hmac-mismatch' })
 	assert.equal(t.creds.account, undefined)
 	await t.stop()
+})
+
+test('Absage-Knoten: Kurztext und Code als Protokollwerte, unbekannter Grund wird internal-error; Fehler endet nie mit 401', () => {
+	const { pairRejectionNode, pairingRejected } = lib
+	const k = (grund) => getBinaryNodeChild(pairRejectionNode('P9', grund), 'error').attrs
+	assert.deepEqual(k('hmac-mismatch'), { text: 'hmac-mismatch', code: '401' })
+	assert.deepEqual(k('signature-mismatch'), { text: 'signature-mismatch', code: '401' })
+	assert.deepEqual(k('internal-error'), { text: 'internal-error', code: '500' })
+	assert.deepEqual(k('toString'), { text: 'internal-error', code: '500' }, 'kein Treffer über den Prototyp')
+	assert.deepEqual(k(undefined), { text: 'internal-error', code: '500' })
+	assert.deepEqual(pairRejectionNode('P9').attrs, { id: 'P9', type: 'error', to: lib.S_WHATSAPP_NET })
+	const e = pairingRejected('x', 'signature-mismatch')
+	assert.equal(e.output.statusCode, 500)
+	assert.equal(e.pairRejectReason, 'signature-mismatch')
+	assert.equal(pairingRejected('x', 'gibtsnicht').pairRejectReason, 'internal-error')
 })

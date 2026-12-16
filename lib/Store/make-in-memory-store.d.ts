@@ -24,6 +24,8 @@ export type BaileysInMemoryStoreConfig = {
     labelAssociationKey?: Comparable<LabelAssociation, string>
     logger?: Logger
     socket?: WASocket
+    /** Abstand des Aufräumens abgelaufener selbstlöschender Nachrichten in ms (seit 2.7.0, Vorgabe 1 Stunde) */
+    expirySweepIntervalMs?: number
 }
 
 export declare const makeInMemoryStore: (config: BaileysInMemoryStoreConfig) => {

@@ -1,4 +1,5 @@
 import { proto } from '../../WAProto'
+import { Boom } from '@hapi/boom'
 import type { AuthenticationCreds, SignalCreds, SocketConfig } from '../Types'
 import { BinaryNode } from '../WABinary'
 
@@ -15,12 +16,11 @@ export declare const encodeSignedDeviceIdentity: (account: proto.IADVSignedDevic
 export declare const isLinkedDevice: (creds?: Partial<Pick<AuthenticationCreds, 'me' | 'account'>> | null) => boolean
 /** Rest einer angeforderten, nie bestätigten Kopplung: `me` ohne Gerätenummer und ohne Konto */
 export declare const isUnconfirmedPairing: (creds?: Partial<Pick<AuthenticationCreds, 'me' | 'account'>> | null) => boolean
-/** Code und Text der Absage auf ein pair-success, das nicht angenommen wird */
-export declare const PAIR_ERROR: {
-    HMAC: { code: number, text: string }
-    SIGNATURE: { code: number, text: string }
-    INTERNAL: { code: number, text: string }
-}
-export declare const pairErrorNode: (id: string, kind?: { code: number, text: string }) => BinaryNode
+/** Kurztext der Absage auf ein pair-success (Protokollwert); Code 401 bzw. 500 ergibt sich daraus */
+export type PairRejectReason = 'hmac-mismatch' | 'signature-mismatch' | 'internal-error'
+/** Fehler für ein abgelehntes pair-success; Verbindung endet mit 500 bzw. `statusCode`, nie 401 */
+export declare const pairingRejected: (message: string, reason: PairRejectReason, options?: { statusCode?: number, data?: unknown }) => Boom & { pairRejectReason: PairRejectReason }
+/** <iq type="error"> als Antwort auf das pair-success mit dieser id; unbekannter Grund wird 'internal-error' */
+export declare const pairRejectionNode: (id: string, reason?: PairRejectReason) => BinaryNode
 /** Gehört die Geräte-JID zu expectedPhoneNumber? Ohne Vorgabe immer true; verglichen werden nur Ziffern */
 export declare const pairingNumberMatches: (expectedPhoneNumber: string | undefined | null, deviceJid: string | undefined) => boolean
