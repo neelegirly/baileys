@@ -730,7 +730,7 @@ beantworten kann (Passkey-Ablauf, Grenzen für Buttons am verknüpften Gerät), 
 
 ```js
 // Kopplung: nur dieses Konto darf sich verknüpfen; Passkey-Wunsch wird gemeldet
-const sock = makeWASocket({ auth: state, expectedPhoneNumber: '491701234567' })
+const sock = makeWASocket({ auth: state, expectedPhoneNumber: '15550100009' }) // Beispielnummer aus dem fiktiven 555-01xx-Bereich
 sock.ev.on('connection.update', ({ passkeyRequired }) => {
     if (passkeyRequired) console.log('WhatsApp verlangt einen Passkey – bitte am Handy bestätigen')
 })
