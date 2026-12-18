@@ -48,6 +48,12 @@
 
 ## 💎 WHAT'S NEW IN NEELEGIRLY ULTRA
 
+**`@neelegirly/baileys` 2.8.0-next.0** (Vorabstand, **nur gegen eine lokale WhatsApp-Attrappe getestet**) übernimmt die
+Stabilitätskorrekturen aus WhiskeySockets 7.2.3/7.2.4 von Hand (Keep-alive beendet tote Verbindungen, keine verlorenen
+Nachrichten bei gescheiterter Quittung, Platzhalter-Schranken), meldet Trennungsgründe strukturiert (`lastDisconnect.info`),
+bremst Pairing-Codes nach 429 und meldet einen falsch eingegebenen Code, und bietet einen SQLite-Speicher mit Umzug
+(Opt-in, Node 22.13+). Abschnitt „Neu in 2.8“, Details: `CHANGELOG.md`.
+
 **`@neelegirly/baileys` 2.7.0** (Kandidat, **nur gegen eine lokale WhatsApp-Attrappe getestet, gegen das echte WhatsApp
 ungeprüft**) bringt Communities verbinden/lösen, Kanäle zurückblättern und als gesehen zählen, eine Vorprüfung für
 Buttons/Listen/Carousels, Schutz beim Koppeln (Passkey-Meldung, `expectedPhoneNumber`), Prüfsummen beim Medien-Download,
@@ -763,6 +769,86 @@ gelesen, nie ausgeführt, kein Code; zwei zu eng angelehnte Stellen wurden vor j
 deren Registrierung, Attestierung und Push wurden nicht übernommen), Community-Knoten nach WhiskeySockets 7.2.x (MIT),
 siehe `THIRD_PARTY_NOTICES.md`.
 
+## 🔌 Neu in 2.8 (Vorabstand `2.8.0-next.0`)
+
+Gegen die lokale WhatsApp-Attrappe getestet, **nicht** gegen ein echtes Konto. Sitzungsordner und alle bisherigen Exporte
+bleiben unverändert; `useMultiFileAuthState` bleibt Standard, SQLite ist Opt-in. Teile aus WhiskeySockets 7.2.3/7.2.4 (MIT)
+sind von Hand übernommen (Keep-alive #3146, Quittungen #3143/#3140, Platzhalter-Schranken #3142/#3127, Retry-Grund #3113,
+SQLite #3179), Details in `CHANGELOG.md`.
+
+### Trennungsgründe
+
+`statusCode` und `error.data` bleiben wie bisher. Neu ist `lastDisconnect.info` (auch als `classifyDisconnect(error)`):
+
+```js
+sock.ev.on('connection.update', ({ connection, lastDisconnect, sendRestriction, pairingCodeRefresh }) => {
+    if (connection === 'close') {
+        const info = lastDisconnect.info // { statusCode, name, action, permanent, reconnect, verified, until?, banReason? }
+        if (info.permanent) melden('Nummer gesperrt/abgemeldet – nicht neu verbinden', info.name)      // 401, 403 locked, 406 banned, 411
+        else if (info.action === 'wait') späterVerbinden(info.until)                                    // 402 (Grund in info.banReason), 429
+        else if (info.action === 'update') waVersionErneuern()                                          // 405, 409 – keine Schleife
+        else if (info.reconnect) neuVerbinden({ sofort: info.action === 'restart' })                    // 515 sofort, 408/428/500/503 mit Wartezeit
+        // 440 (anderswo verbunden): stop. Die Bibliothek verbindet, koppelt und löscht selbst nie etwas.
+    }
+    if (sendRestriction) bremsen(sendRestriction.code, sendRestriction.hint) // 463/475: nicht wiederholen, nicht neu koppeln
+    if (pairingCodeRefresh) knopfZeigen('Neuen Code anfordern')               // falscher Code am Handy; neuer Code nur auf Klick
+})
+```
+
+| Code | `name` | `action` | Hinweis |
+|---|---|---|---|
+| 401 | loggedOut | stop | dauerhaft |
+| 402 | tempBanned | wait | `until`, `expireSeconds`, `banReason` (101–104, 106, sonst „unbekannt“); Format von `expire` ungeprüft |
+| 403 | locked / forbidden | stop | dauerhaft; `locked`, wenn aus `<failure>` |
+| 405 / 409 | clientOutdated / badUserAgent | update | WA-Version bzw. Kennung erneuern |
+| 406 / 411 | banned / multideviceMismatch | stop | dauerhaft |
+| 408, 428, 500, 503 | … | reconnect | mit wachsender Wartezeit |
+| 413, 414, 501 | catExpired, catInvalid, experimental | reconnect | **ungeprüft** (`verified: false`) |
+| 415, 418 | notFound, clientUnknown | stop | **ungeprüft** |
+| 429 | rateLimited | wait | |
+| 440 | connectionReplaced | stop | ein Schloss pro Nummer |
+| 515 | restartRequired | restart | sofort |
+
+`DisconnectReason` hat zusätzlich `tempBanned`, `locked`, `clientOutdated`, `banned`, `badUserAgent`.
+
+### Pairing-Code-Bremse
+
+Lehnt WhatsApp einen Code mit 429/`rate-overlimit` ab, gilt mindestens **40 Minuten** Pause (`creds.pairingCodeBlockedUntil`,
+übersteht einen Neustart, sobald `creds.update` gespeichert wird). Bis dahin wirft `requestPairingCode` ohne Netz:
+
+```js
+try { await sock.requestPairingCode(nummer) }
+catch (e) {
+    if (e.data?.reason === 'pairing-code-cooldown') warteBis(e.data.until) // Boom 429, data.retryAfterMs
+}
+const sock2 = makeWASocket({ auth: state, pairingCodeCooldownMs: 2 * 60 * 60 * 1000 }) // nur verlängern möglich
+```
+
+### SQLite-Speicher (Node 22.13+, Opt-in)
+
+```js
+const { useMultiFileAuthState, useSqliteAuthState, migrateAuthState } = require('@neelegirly/baileys')
+// einmalig, bei GESTOPPTEM Socket und mit Sicherung; der alte Ordner bleibt liegen
+const alt = await useMultiFileAuthState('./sitzung')
+const neu = await useSqliteAuthState({ dbPath: './sitzung.db', lock: true }) // 0600, ein Prozess pro Nummer
+const r = await migrateAuthState({ from: alt.state, to: neu.state, saveCreds: neu.saveCreds })
+if (!r.verified) console.warn(r.warnings) // nur Art:Kennung, nie Schlüssel
+// danach
+const sock = makeWASocket({ auth: neu.state })
+sock.ev.on('creds.update', neu.saveCreds)
+```
+
+Unter Node 20 wirft `useSqliteAuthState` einen klaren Fehler (`SQLITE_UNAVAILABLE`); dort bleibt der Ordner. Kaputte
+Zugangsdaten in der Datei werfen `AuthFileCorruptError` wie beim Ordner. Rückweg SQLite → Ordner geht genauso.
+
+### Gruppendaten zwischenspeichern
+
+```js
+const groupCache = makeGroupMetadataCache({ ttlMs: 5 * 60_000, max: 1000 })
+const sock = makeWASocket({ auth: state, cachedGroupMetadata: groupCache.cachedGroupMetadata })
+groupCache.bind(sock) // verwirft bei jedem Teilnehmerereignis, fragt gleichzeitige Abrufe nur einmal ab
+```
+
 ## 🎵 Sound-Sticker (seit `2.4.0`)
 
 Ein Sound-Sticker ist **eine** Nachricht: ein Sticker (WebP) mit eingebettetem Ton (Ogg/Opus). Im Schema heißt das
@@ -1012,6 +1098,7 @@ Alle Details stehen im **[CHANGELOG.md](https://github.com/neelegirly/baileys/bl
 
 | Version | Highlights |
 |---|---|
+| **`2.8.0-next.0`** (Vorabstand, gegen echtes WhatsApp ungeprüft) | 🔌 Keep-alive, Quittungen und Platzhalter aus 7.2.3, Trennungsgründe (`lastDisconnect.info`), Pairing-Bremse und `refresh_code`, SQLite-Speicher und Umzug, Gruppen-Cache |
 | **`2.7.0`** (Kandidat, gegen echtes WhatsApp ungeprüft) | 📡 Communities, Kanäle, Vorprüfung interaktiver Nachrichten, Kopplungsschutz, Medien-Prüfsummen, Einmalansicht in der Ablage, libsignal `1.1.0` |
 | `2.6.0` | 🧭 LID-Zuordnung eigener Nachrichten, Versand trotz abgelehnter Geräte, Kopplung meldet Ablehnungen |
 | `2.5.1` | 📮 Nachsenden wieder zuverlässig: Schlüssel für Nummer-Adressen über die LID, eigene Sitzung je Adresse |

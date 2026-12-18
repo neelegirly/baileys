@@ -26,6 +26,32 @@ and the error handling for offline nodes in `lib/Socket/messages-recv.js`. In 2.
 communities (`links`, `unlink`, `sub_groups`, `linked_groups_participants`, `delete_parent` in `lib/Socket/communities.js`)
 follow Baileys 7.2.x; the code itself was written new.
 
+## Parts taken from Baileys 7.2.3/7.2.4 — MIT (2.8.0)
+
+Adapted by hand from WhiskeySockets/Baileys 7.2.2–7.2.4 (copyright Rajeh Taher/WhiskeySockets, MIT, see `LICENSE`),
+translated from TypeScript (`packages/baileys/src/…`) to this package's CommonJS:
+
+| Upstream | PR | Where here |
+|---|---|---|
+| 7.2.3 `Socket/socket.ts` `startKeepAliveRequest` | #3146 | `lib/Socket/socket.js` (keep-alive deadline, generation counter) |
+| 7.2.3 `Socket/messages-recv.ts` `answerDecrypted` | #3143 | `lib/Socket/messages-recv.js` (message emitted when the receipt fails) |
+| 7.2.3 `messages-recv.ts`, `messages-send.ts` `sendReceipt` | #3140 | sender receipts for LID/hosted chats |
+| 7.2.2/7.2.3 `messages-recv.ts` placeholder resend | #3142, #3127, #3113 | `EXCLUDED_PLACEHOLDER_UNAVAILABLE_TYPES`, 14-day limit (`PLACEHOLDER_MAX_AGE_SECONDS` in `lib/Defaults`), cancel on close, request key |
+| 7.2.2 `Utils/decode-wa-message.ts` retry reason | #3113 | `retryReasonFromError` in `lib/Utils/decode-wa-message.js` (mapped to this package's libsignal messages) |
+| 7.2.4 `Utils/use-sqlite-auth-state.ts` (`node:sqlite` path only) | #3179 | `lib/Utils/use-sqlite-auth-state.js` (schema, WAL, `BEGIN IMMEDIATE`/savepoint) |
+| 7.2.4 `Utils/migrate-auth-state.ts`, `Utils/use-multi-file-auth-state.ts` (`iterateType`, `decodeIdForType`) | — | `lib/Utils/migrate-auth-state.js`, `lib/Utils/use-multi-file-auth-state.js` |
+
+Own code in 2.8.0 (no upstream code): `lib/Utils/disconnect-info.js` (`classifyDisconnect`), the `sendRestriction` event,
+the pairing code cooldown, the `pairingCodeRefresh` event, the owner lock of the SQLite store and
+`lib/Utils/group-metadata-cache.js`. The classification of 463 ("account restriction or missing privacy token") follows the
+comment on `SERVER_ERROR_CODES` in Baileys 7.2.4 `Utils/decode-wa-message.ts` (MIT).
+
+**whatsmeow (MPL-2.0, Copyright (c) 2021 Tulir Asokan) — logic and protocol values only, no code:** the meaning of the
+connect failure codes (`types/events/events.go`, `connectionevents.go`: 402 temporary ban with `code`/`expire`, ban reasons
+101–104 and 106, 403 locked, 405 client outdated, 406 banned, 409 bad user agent, 413/414/415/418/501) and the handling of
+the `refresh_code` stage (PR #1405, 2026-12-16) were read as protocol evidence and re-implemented from scratch in
+JavaScript with own structure and names.
+
 ## Ideas from whalibmob — no code (corrected 2026-12-16)
 
 For 2.7.0 the public documentation and the published package of whalibmob 5.41.18 (MIT, Copyright (c) 2024 Kunboruto20)

@@ -35,5 +35,39 @@ async function probe() {
 makeWASocket({ auth: {} as any, expectedPhoneNumber: '15550100009', newsletterErrors: 'strict' })
 import { makeRegistrationSocket } from '../lib/Socket/registration'
 const nie: never = makeRegistrationSocket()
+// 2.8.0
+import { classifyDisconnect, DisconnectReason, useSqliteAuthState, migrateAuthState, AUTH_STATE_KEY_TYPES, AuthStoreLockedError, makeGroupMetadataCache, useMultiFileAuthState, makeCacheableSignalKeyStore, retryReasonFromError, DisconnectInfo } from '../lib'
+async function probe28() {
+    sock.ev.on('connection.update', (u) => {
+        const info: DisconnectInfo | undefined = u.lastDisconnect?.info
+        const aktion: 'restart' | 'reconnect' | 'wait' | 'stop' | 'update' | undefined = info?.action
+        const bis: number | undefined = info?.until
+        const grund: string | undefined = info?.banReason?.text
+        const schranke: 463 | 475 | undefined = u.sendRestriction?.code
+        const neu: number | undefined = u.pairingCodeRefresh?.at
+        return [aktion, bis, grund, schranke, neu]
+    })
+    const i = classifyDisconnect(undefined)
+    const p: boolean = i.permanent && i.reconnect && i.verified
+    const codes: number[] = [DisconnectReason.tempBanned, DisconnectReason.locked, DisconnectReason.clientOutdated, DisconnectReason.banned, DisconnectReason.badUserAgent, DisconnectReason.forbidden]
+    const r: 1 | 7 | undefined = retryReasonFromError(new Error('x'))
+    const datei = await useMultiFileAuthState('ordner')
+    const sqlite = await useSqliteAuthState({ dbPath: 'x.db', lock: true, lockStaleMs: 30_000 })
+    const kurz = await useSqliteAuthState('y.db')
+    const ergebnis = await migrateAuthState({ from: datei.state, to: sqlite.state, saveCreds: sqlite.saveCreds, includeUnknownTypes: ['identity-key'], batchSize: 50 })
+    const ok: boolean = ergebnis.verified && ergebnis.creds.saved
+    const warnungen: string[] = ergebnis.warnings
+    sqlite.close(); kurz.close()
+    for await (const [id, wert] of datei.state.keys.list!('pn-mapping')) { const lid: string = wert.lid; void id; void lid }
+    for await (const id of makeCacheableSignalKeyStore(datei.state.keys).listIds!('session')) { void id }
+    const arten: readonly string[] = AUTH_STATE_KEY_TYPES
+    const fehler = new AuthStoreLockedError()
+    const code: 'AUTH_STORE_LOCKED' = fehler.code
+    const cache = makeGroupMetadataCache({ ttlMs: 60_000, max: 100 })
+    const s2 = makeWASocket({ auth: datei.state, cachedGroupMetadata: cache.cachedGroupMetadata, pairingCodeCooldownMs: 3_600_000 })
+    const los: () => void = cache.bind(s2)
+    const blockiert: number | undefined = datei.state.creds.pairingCodeBlockedUntil
+    return [p, codes, r, ok, warnungen, arten, code, los, blockiert]
+}
 import { downloadContentFromMessage } from '../lib'
 downloadContentFromMessage({ directPath: '/x', mediaKey: new Uint8Array(32), fileSha256: new Uint8Array(32) }, 'image', { verifyChecksum: false, checksums: { fileSha256: 'abc' } })

@@ -1,5 +1,117 @@
 # Changelog
 
+## v2.8.0-next.0 – 🔌 Stabilität aus Upstream 7.2.3/7.2.4, Trennungsgründe, Pairing-Bremse, SQLite-Speicher (Vorabstand, nicht veröffentlicht)
+
+MINOR: Sitzungsordner und Sitzungsformat bleiben unverändert, `useMultiFileAuthState` bleibt Standard, alle bisherigen
+Exporte bleiben (SQLite nur Opt-in). `statusCode` und `error.data` einer Trennung sind unverändert (wa-api 1.11 liest
+401/403 und `data.expire`). Kein Rebase: Der Fork bleibt von Hand gepflegtes CommonJS (Stand Upstream 6.7.x, Sicherheit etwa
+7.2.2); Teile aus WhiskeySockets/Baileys **7.2.3** (15.12.) und **7.2.4** (17.12.) sind gezielt von Hand übernommen, je mit
+PR-Nummer (MIT, siehe `THIRD_PARTY_NOTICES.md`). Abweichungen vom Upstream stehen unter „**Anders:**“. Getestet gegen die
+lokale WhatsApp-Attrappe (127.0.0.1), **nicht** mit einem echten Konto; was nur WhatsApp beantworten kann, ist **ungeprüft**.
+`@neelegirly/libsignal` bleibt bei **1.1.0**. Keine neue Abhängigkeit.
+
+### 🔌 Verbindung
+- **Keep-alive beendet tote Verbindungen** (7.2.3, #3146): Der Ping hat eine eigene Frist (`keepAliveIntervalMs` + 5 s).
+  Bleibt die Antwort aus oder scheitert der Versand, endet die Verbindung mit **408** (`connectionLost`) — bisher wurde das
+  nur geloggt, und eine halbtote Verbindung blieb offen, solange andere Frames kamen. Auch eine Fehlerantwort zählt als
+  Antwort. Ein Generationszähler verhindert, dass ein später Fehler eine neue Verbindung beendet. **Anders:** Es kann mehr
+  408-Trennungen geben; der Neuverbinder behandelt sie wie bisher.
+- **Strukturierte Trennungsgründe** (eigen): `lastDisconnect.info` in `connection.update` und neuer Export
+  `classifyDisconnect(error)` mit `{ statusCode, name, action, permanent, reconnect, verified, until?, expireSeconds?,
+  banReason?, serverMessage? }`. `action`: `restart` (515), `reconnect` (408, 428, 500, 503, 413/414/501), `wait` (402 bis
+  `until`, 429), `stop` (401, 403, 406, 411, 440, 400, 415/418), `update` (405 Programm veraltet, 409 Kennung). 403 aus
+  `<failure>` heißt `locked`, sonst `forbidden`. 402: Ablauf aus `expire` (relative Sekunden, Werte über 1e9 als Unix-Zeit),
+  Grund 101–104/106, sonst „unbekannt“. Bedeutung nach der Logik von whatsmeow (kein Code). **Ungeprüft:** 413, 414, 415,
+  418, 501 (`verified: false`) und das Format von `expire`. Die Bibliothek verbindet, koppelt und löscht selbst nie etwas.
+- `DisconnectReason` **ergänzt**: `tempBanned` 402, `locked` 403, `clientOutdated` 405, `banned` 406, `badUserAgent` 409
+  (`forbidden` 403 und alle bisherigen Werte bleiben).
+
+### 📨 Empfang
+- **Nachricht geht nicht verloren, wenn die Quittung scheitert** (7.2.3, #3143): Die entschlüsselte Nachricht kommt trotzdem
+  in `messages.upsert`; ersatzweise ein einfaches ack, wenn die Verbindung noch offen ist. Auch ein gescheitertes ack oder
+  `hist_sync` hält die Nachricht nicht mehr auf. Vorher war sie nach dem Neuverbinden nicht mehr zu entschlüsseln.
+- **Absender-Quittung für eigene Nachrichten von anderen Geräten** (7.2.3, #3140): an das sendende Gerät, der Chat als
+  `recipient` (ohne Gerät) — jetzt auch für LID-, `@hosted`- und `@hosted.lid`-Chats. Bisher fehlte dort `to`, was
+  „Stream Errored (ack)“ auslösen kann. `sendReceipt(…, 'sender')` ohne Gerät bleibt bei der alten Form.
+- **Platzhalter-Nachforderung mit Schranken** (7.2.2/7.2.3, #3142, #3127, #3113): Das Handy wird nicht gefragt bei
+  `<unavailable>` `sender_drop` (eingeschränkte Chats), `hosted="true"`, `view_once`, `*_unavailable_fanout` und bei
+  Nachrichten älter als 14 Tage. Der Platzhalter kommt trotzdem, Grund in `messageStubParameters[1]` (`sender_drop`,
+  `hosted`, `view_once`, …, `too_old`). Kommt die echte Nachricht, wird die laufende Anfrage abgebrochen; beim Beenden des
+  Sockets werden offene Anfragen abgebrochen und ihr Eintrag in einem übergebenen `placeholderResendCache` entfernt.
+  Anfrageschlüssel ohne Gerät, ohne Autor bei eigenen Nachrichten. **Anders:** Upstream gibt bei den ausgeschlossenen
+  Arten keinen Platzhalter aus; hier kommt er wie bisher (V5 sieht weiter jede Nachricht). Die 5 s Wartezeit vor der
+  Anfrage bleiben (Upstream fragt im Hintergrund).
+- **Korrektur:** Die Kennung der Nachforderung landet jetzt wirklich in `messageStubParameters[1]` (wurde vor `decrypt()`
+  gesetzt und ging verloren).
+- **Retry-Quittung mit Grund** (7.2.2, #3113): `error="1"` bei fehlender Sitzung bzw. fehlendem Sender-Key, `error="7"` bei
+  Bad MAC, sonst kein Attribut; neue Exporte `retryReasonFromError`, `RETRY_REASON`. **Anders:** Der Sammelfehler
+  „No matching sessions found for message“ von `@neelegirly/libsignal` bekommt keinen Grund. Ein zusätzliches 500-nack nach
+  der Retry-Quittung gab es in diesem Fork nie.
+- **Korrektur:** Scheitert die Anfrage ans Handy oder der Retry selbst, wird das geloggt; vorher eine unbehandelte
+  Ablehnung (kann den Prozess beenden).
+- **Senderschranke 463/475 als Ereignis** (eigen): Bei ack-Fehler 463 oder 475 einmal je Verbindung und Code
+  `connection.update { sendRestriction: { code, at, hint } }`. 463 heißt „Kontobeschränkung ODER fehlendes
+  Privatsphäre-Token (tctoken)“ (Einordnung wie Upstream 7.2.4), 475 ist **ungeprüft**. `messages.update` mit
+  `['463', 'Your account has been restricted']` und `fetchAccountReachoutTimelock` bleiben wie bisher. Keine Wiederholung,
+  kein Neukoppeln.
+
+### 🔐 Kopplung
+- **`refresh_code` wird gemeldet** (eigen, Logik nach whatsmeow #1405): Gibt jemand am Handy einen falschen Code ein, kommt
+  einmal `connection.update { pairingCodeRefresh: { at } }` — nur bei laufender eigener Code-Anfrage, nicht verknüpfter
+  Sitzung und passender Kennung (falls der Knoten eine trägt). Die wartende Kennung wird verworfen. **Kein** automatisch
+  neuer Code: den fordert die Anwendung auf Klick mit `requestPairingCode` an. Code und Kennung stehen in keinem Log.
+  **Ungeprüft**, ob WhatsApp hier eine Kennung mitschickt.
+- **Bremse nach 429** (eigen, Baileys-Issue #2008): Lehnt WhatsApp `requestPairingCode` mit 429/`rate-overlimit` ab, setzt
+  das Paket nach der bestehenden Rücknahme `creds.pairingCodeBlockedUntil` = jetzt + max(40 min, `pairingCodeCooldownMs`)
+  und meldet `creds.update` (übersteht einen Neustart). Weitere Aufrufe vor Ablauf werfen **ohne Netz** Boom 429 mit
+  `data: { reason: 'pairing-code-cooldown', until, retryAfterMs, retryAfter }` — wa-api erkennt das als Rate-Limit.
+  Neue Socket-Option `pairingCodeCooldownMs` (kann die 40 min nur verlängern). Ältere Fassungen ignorieren das neue Feld.
+
+### 🗄️ Speicher
+- **`useSqliteAuthState({ dbPath, lock? })`** (7.2.4, #3179, nur der `node:sqlite`-Zweig): Schema `creds`/`signal_keys`
+  wie Upstream, WAL, `busy_timeout` 5000, je `set()` eine Transaktion (`BEGIN IMMEDIATE`, Savepoint in einer offenen),
+  `app-state-sync-key` wieder als WAProto, `list`/`listIds`, `close()`. **Nur Opt-in.** **Anders:** kein `better-sqlite3`
+  (keine neue Abhängigkeit); `node:sqlite` wird erst beim Aufruf geladen (keine ExperimentalWarning für alle anderen), unter
+  Node 20 kommt ein klarer Fehler (`code: 'SQLITE_UNAVAILABLE'`); eine kaputte oder unbrauchbare creds-Zeile wirft
+  `AuthFileCorruptError` (ohne Inhalt in der Meldung) statt still neue Zugangsdaten anzulegen; Datei, `-wal` und `-shm`
+  mit Rechten **0600**; optionales Besitzerschloss `lock: true` lehnt einen zweiten lebenden Prozess auf derselben Datei
+  mit `AuthStoreLockedError` (`code: 'AUTH_STORE_LOCKED'`) ab (ein Schloss pro Nummer). `node:sqlite` ist in Node 22
+  noch experimentell.
+- **`migrateAuthState({ from, to, saveCreds? })`** (7.2.4): Ordner → SQLite und zurück. **Anders:** Typliste dieses Pakets
+  (`AUTH_STATE_KEY_TYPES`: pre-key, session, sender-key, sender-key-memory, app-state-sync-key, app-state-sync-version,
+  lid-mapping, **pn-mapping**, device-list, tctoken) statt der aus Upstream — dort fehlt pn-mapping, die LID-Zuordnung
+  ginge verloren. Unbekannte Arten in der Quelle kommen als Warnung (`unknownTypes`), mitgenommen nur mit
+  `includeUnknownTypes`. Die Quelle wird nie verändert; Abgleich der Kennungen beider Seiten (`verified`). Die Zugangsdaten
+  des Ziels werden vollständig ersetzt und erst **nach** allen Schlüsseln gespeichert (`saveCreds`), ein abgebrochener
+  Umzug sieht also nicht fertig aus; eine Wiederholung überspringt schon Kopiertes. Nur bei gestopptem Socket, mit
+  Sicherung, den alten Ordner nicht löschen.
+- `useMultiFileAuthState` kann jetzt `list`/`listIds`/`listStoredTypes` (Kennungen zurückübersetzt: sender-key `--` → `::`,
+  app-state-sync-key `__` → `/`; sender-key ohne sender-key-memory; `.tmp` übersprungen). `makeCacheableSignalKeyStore` und
+  `addTransactionCapability` reichen sie durch, nur wenn der Speicher sie hat. Typen: `SignalDataTypeMap` um lid-mapping,
+  pn-mapping, device-list, tctoken ergänzt; `SignalKeyStore.list?`/`listIds?`/`listStoredTypes?`.
+
+### 👥 Gruppen
+- **`makeGroupMetadataCache({ ttlMs, max })`** (eigen, optional) liefert die Funktion für die schon vorhandene Socket-Option
+  `cachedGroupMetadata`: LRU mit Ablaufzeit (lru-cache, schon Abhängigkeit), `bind(sock)` fragt bei Fehlschlag einmal und
+  fasst gleichzeitige Abfragen zusammen; `groups.update` gleicht ab, **jedes** Teilnehmerereignis verwirft den Eintrag
+  (sonst bekämen neue Mitglieder keinen Sender-Key). Bei Treffer geht kein groupMetadata-IQ hinaus.
+
+### Nicht übernommen (bewusst)
+Kein Rebase/Merge auf das ESM-TypeScript-Monorepo 7.2.4 (Neukopplung bzw. Datenumzug aller Nummern, Verlust der
+V5-Verträglichkeit). Nicht: #3184 (Ablehnen von `buttonsMessage` — widerspricht den Multi-Buttons), `better-sqlite3`,
+`ALL_TYPES` aus Upstream, automatisches Neukoppeln oder neuer Code (auch nicht nach `refresh_code`), Auto-Reconnect bei
+401/403/406/429, Löschen der Sitzung bei 403/406, Passkey-Unterschrift, jede Registrierung oder Geräteprüfung. Für ein
+eigenes Paket **2.9** vorgemerkt: tctoken beim 1:1-Versand samt 463-Wiederherstellung (`tc-token-utils.ts`), #3080 (Status
+mit Chat-Schlüssel), Reaktionen in Kanälen (#3141/#3144). Später/prüfen: geplante Nachrichten, Sticker-Pakete,
+Benutzernamen, #3128, #3154.
+
+### Tests
+Neu: `tests/keep-alive.test.cjs`, `tests/empfang-7-2-3.test.cjs`, `tests/trennungsgruende.test.cjs`,
+`tests/pairing-2-8.test.cjs`, `tests/sqlite-auth-state.test.cjs` (Rundreise Ordner → SQLite → Ordner Byte für Byte mit
+künstlichen Sitzungen 1:1/LID/Gruppe/App-State, Abbruch zwischen zwei Paketen, kaputte creds, zweiter Prozess, ohne
+`node:sqlite`, Rechte 0600), `tests/group-metadata-cache.test.cjs`; Hilfe `tests/hilfe/kuenstliche-sitzung.cjs`.
+Typprüfung der neuen Schnittstellen in `tests/typen-pruefung.ts` (`tsc --noEmit`). Alle Tests offline mit Attrappen.
+
 ## v2.7.0 – 📡 Messaging Next Generation: Communities, Kanäle, Kopplungsschutz, Medienprüfung (Kandidat, nicht veröffentlicht)
 
 MINOR: Sitzungsordner bleiben unverändert, keine Signatur eines bestehenden Exports wird enger. Einige Abläufe verhalten

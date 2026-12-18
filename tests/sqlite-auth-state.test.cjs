@@ -22,6 +22,8 @@ const neu = (name) => path.join(wurzel, `${++n}-${name}`)
 const still = { level: 'silent', child: () => still, trace () {}, debug () {}, info () {}, warn () {}, error () {} }
 const gleich = (a, b) => Buffer.from(JSON.stringify(a, lib.BufferJSON.replacer)).equals(Buffer.from(JSON.stringify(b, lib.BufferJSON.replacer)))
 const sammle = async (iter) => { const out = []; for await (const x of iter) out.push(x); return out }
+/** node:sqlite fehlt (Node 20): diese Tests entfallen, dafür läuft der echte Fehlerfall */
+const OHNE_SQLITE = (() => { try { require('node:sqlite'); return false } catch { return 'kein node:sqlite in ' + process.version } })()
 const geheim = (creds) => [creds.noiseKey.private, creds.signedIdentityKey.private, creds.signedPreKey.keyPair.private].map((b) => Buffer.from(b).toString('base64'))
 
 // ── Kompatibilität ──────────────────────────────────────────────────────────
@@ -66,7 +68,7 @@ test('useMultiFileAuthState: list/listIds mit zurückübersetzten Kennungen, sen
 })
 
 // ── SQLite ──────────────────────────────────────────────────────────────────
-test('SQLite: speichern, schließen, wieder öffnen; WAL, Rechte 0600 für Datei, -wal und -shm; set() ist eine Transaktion', async () => {
+test('SQLite: speichern, schließen, wieder öffnen; WAL, Rechte 0600 für Datei, -wal und -shm; set() ist eine Transaktion', { skip: OHNE_SQLITE }, async () => {
 	const db = neu('sitzung.db')
 	const a = await lib.useSqliteAuthState({ dbPath: db })
 	await fuelle(a.state)
@@ -92,7 +94,7 @@ test('SQLite: speichern, schließen, wieder öffnen; WAL, Rechte 0600 für Datei
 	b.close() // zweimal schließen schadet nicht
 })
 
-test('SQLite: kaputte oder unbrauchbare creds-Zeile → AuthFileCorruptError ohne Inhalt in der Meldung, Datei bleibt unverändert', async () => {
+test('SQLite: kaputte oder unbrauchbare creds-Zeile → AuthFileCorruptError ohne Inhalt in der Meldung, Datei bleibt unverändert', { skip: OHNE_SQLITE }, async () => {
 	const { DatabaseSync } = require('node:sqlite')
 	for (const [art, wert] of [['kein JSON', '{"noiseKey": geheim-123'], ['unbrauchbar', JSON.stringify({ geheimFeld: 'geheim-123' })]]) {
 		const db = neu('kaputt.db')
@@ -124,7 +126,11 @@ test('SQLite: ohne node:sqlite (wie unter Node 20) ein klarer Fehler', async () 
 	await assert.rejects(lib.useSqliteAuthState({}), /dbPath is required/)
 })
 
-test('SQLite-Besitzerschloss: ein zweiter lebender Prozess wird abgelehnt; nach close() oder bei totem Besitzer geht es', async () => {
+test('SQLite: unter Node ohne node:sqlite (echt) ein klarer Fehler', { skip: !OHNE_SQLITE && 'node:sqlite vorhanden' }, async () => {
+	await assert.rejects(lib.useSqliteAuthState({ dbPath: neu('nie-echt.db') }), (e) => e.code === 'SQLITE_UNAVAILABLE' && /Node 22\.13/.test(e.message))
+})
+
+test('SQLite-Besitzerschloss: ein zweiter lebender Prozess wird abgelehnt; nach close() oder bei totem Besitzer geht es', { skip: OHNE_SQLITE }, async () => {
 	const db = neu('schloss.db')
 	const zweiter = () => spawnSync(process.execPath, ['-e', `require('./').useSqliteAuthState({ dbPath: ${JSON.stringify(db)}, lock: true }).then((s) => { s.close(); process.stdout.write('frei') }, (e) => process.stdout.write(e.code || e.message))`], { cwd: path.join(__dirname, '..'), encoding: 'utf8' }).stdout
 	const a = await lib.useSqliteAuthState({ dbPath: db, lock: true })
@@ -146,7 +152,7 @@ test('SQLite-Besitzerschloss: ein zweiter lebender Prozess wird abgelehnt; nach 
 })
 
 // ── Umzug ───────────────────────────────────────────────────────────────────
-test('Umzug Ordner → SQLite → Ordner: Byte für Byte gleich, Quelle unverändert, pn-mapping dabei, nichts Geheimes im Protokoll', async () => {
+test('Umzug Ordner → SQLite → Ordner: Byte für Byte gleich, Quelle unverändert, pn-mapping dabei, nichts Geheimes im Protokoll', { skip: OHNE_SQLITE }, async () => {
 	const quelle = neu('quelle')
 	const q = await lib.useMultiFileAuthState(quelle)
 	await fuelle(q.state)
@@ -190,7 +196,7 @@ test('Umzug Ordner → SQLite → Ordner: Byte für Byte gleich, Quelle unverän
 	for (const g of geheim(q.state.creds)) assert.ok(!alles.includes(g), 'kein Schlüssel im Protokoll')
 })
 
-test('Umzug: Abbruch zwischen zwei Paketen — Zugangsdaten nicht gespeichert, Wiederholung vollendet, Quelle unverändert', async () => {
+test('Umzug: Abbruch zwischen zwei Paketen — Zugangsdaten nicht gespeichert, Wiederholung vollendet, Quelle unverändert', { skip: OHNE_SQLITE }, async () => {
 	const quelle = neu('quelle-abbruch')
 	const q = await lib.useMultiFileAuthState(quelle)
 	await fuelle(q.state)
@@ -216,7 +222,7 @@ test('Umzug: Abbruch zwischen zwei Paketen — Zugangsdaten nicht gespeichert, W
 	for (const name of Object.keys(vorher)) assert.ok(vorher[name].equals(danach[name]), `Quelle ${name} unverändert`)
 })
 
-test('Umzug: unbekannte Arten werden gemeldet und nur auf Wunsch mitgenommen; kaputte Quell-creds halten an', async () => {
+test('Umzug: unbekannte Arten werden gemeldet und nur auf Wunsch mitgenommen; kaputte Quell-creds halten an', { skip: OHNE_SQLITE }, async () => {
 	const quelle = neu('quelle-fremd')
 	const q = await lib.useMultiFileAuthState(quelle)
 	await fuelle(q.state)
