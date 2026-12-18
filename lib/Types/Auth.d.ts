@@ -83,6 +83,13 @@ export type SignalDataTypeMap = {
     }
     'app-state-sync-key': proto.Message.IAppStateSyncKeyData
     'app-state-sync-version': LTHashState
+    /** LID → Nummer (Schlüssel `…@lid`) */
+    'lid-mapping': { lid: string, pn: string, updatedAt?: number }
+    /** Nummer → LID (Schlüssel `…@s.whatsapp.net`); fehlt in Upstream */
+    'pn-mapping': { lid: string, pn: string, updatedAt?: number }
+    /** Geräte eines Nutzers (Schlüssel: Nutzerteil der Nummer) */
+    'device-list': string[]
+    'tctoken': { token: Buffer, timestamp?: string }
 }
 
 export type SignalDataSet = {
@@ -100,6 +107,12 @@ export type SignalKeyStore = {
     set(data: SignalDataSet): Awaitable<void>
     /** clear all the data in the store */
     clear?(): Awaitable<void>
+    /** alle Einträge einer Art (2.8.0, optional; useMultiFileAuthState und useSqliteAuthState können es) */
+    list?<T extends keyof SignalDataTypeMap>(type: T): AsyncIterable<readonly [id: string, value: SignalDataTypeMap[T]]>
+    /** alle Kennungen einer Art (2.8.0, optional) */
+    listIds?<T extends keyof SignalDataTypeMap>(type: T): AsyncIterable<string>
+    /** Arten, für die Einträge gespeichert sind, auch unbekannte (2.8.0, optional) */
+    listStoredTypes?(): Promise<string[]>
 }
 
 export type SignalKeyStoreWithTransaction = SignalKeyStore & {

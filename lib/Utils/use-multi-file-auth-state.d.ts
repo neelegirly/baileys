@@ -1,4 +1,7 @@
-import { AuthenticationState } from '../Types'
+import { AuthenticationState, SignalDataTypeMap } from '../Types'
+
+/** alle Schlüsselarten, die dieses Paket speichert (inklusive pn-mapping, ohne identity-key/message-secret aus Upstream) */
+export declare const AUTH_STATE_KEY_TYPES: readonly (keyof SignalDataTypeMap)[]
 
 /** `creds.json` exists but cannot be used. Nothing was changed on disk; `cause` holds the original error. */
 export declare class AuthFileCorruptError extends Error {
