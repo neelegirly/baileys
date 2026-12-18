@@ -65,6 +65,11 @@ export type AuthenticationCreds = SignalCreds & {
     accountSettings: AccountSettings
     registered: boolean
     pairingCode: string | undefined
+    /**
+     * bis zu diesem Zeitpunkt (ms seit 1970) keine Pairing-Codes anfordern: gesetzt, nachdem WhatsApp eine Anfrage mit 429/rate-overlimit
+     * abgelehnt hat (mindestens 40 min, 2.8.0). Ältere Fassungen ignorieren das Feld.
+     */
+    pairingCodeBlockedUntil?: number
     lastPropHash: string | undefined
     routingInfo: Buffer | undefined
 }

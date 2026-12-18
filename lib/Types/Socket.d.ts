@@ -79,6 +79,11 @@ export type SocketConfig = {
      * (data.errors, 404 nur bei ausdrücklich null, Teil-Metadaten mit incomplete). Onimai V5 braucht 'compat'.
      */
     newsletterErrors?: 'compat' | 'strict'
+    /**
+     * Pause für requestPairingCode, nachdem WhatsApp eine Anfrage mit 429/rate-overlimit abgelehnt hat (ms). Mindestens 40 min; kleinere
+     * Werte gelten als 40 min. Vorher wirft requestPairingCode ohne Netz Boom 429 mit data { reason: 'pairing-code-cooldown', until, retryAfterMs }.
+     */
+    pairingCodeCooldownMs?: number
     /** provide an auth state object to maintain the auth state */
     auth: AuthenticationState
     /** manage history processing with this control by default will sync up everything */

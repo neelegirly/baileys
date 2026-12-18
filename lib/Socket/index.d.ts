@@ -210,6 +210,8 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
     requestPairingCode: (phoneNumber: string, code?: string) => Promise<string>
     /** Kennung der laufenden Code-Anfrage (base64), nur für die Prüfung von primary_hello */
     getPendingPairingRef: () => string | undefined
+    /** intern (messages-recv): verarbeitet refresh_code; true, wenn pairingCodeRefresh ausgegeben wurde */
+    handlePairingCodeRefresh: (refBase64?: string) => boolean
     waitForConnectionUpdate: (check: (u: Partial<import("../Types").ConnectionState>) => boolean | undefined, timeoutMs?: number | undefined) => Promise<void>
     sendWAMBuffer: (wamBuffer: Buffer) => Promise<import("..").BinaryNode>
     fetchAccountReachoutTimelock: () => Promise<import("../Types").ReachoutTimelockState>
