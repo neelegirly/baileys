@@ -1,5 +1,6 @@
 import { Boom } from '@hapi/boom'
 import { Contact } from './Contact'
+import { DisconnectInfo } from '../Utils/disconnect-info'
 
 export declare const enum SyncState {
     /** The socket is connecting, but we haven't received pending notifications yet. */
@@ -21,6 +22,8 @@ export type ConnectionState = {
     lastDisconnect?: {
         error: Boom | Error | undefined
         date: Date
+        /** Einordnung des Fehlers (2.8.0, classifyDisconnect); statusCode und error.data bleiben unverändert */
+        info?: DisconnectInfo
     }
     /** is this a new login */
     isNewLogin?: boolean
@@ -47,6 +50,16 @@ export type ConnectionState = {
      * kein neuer Code, Zugangsdaten unverändert. Gegen das echte WhatsApp ungeprüft.
      */
     passkeyRequired?: { at: number }
+    /**
+     * WhatsApp hat einen Versand mit 463 oder 475 abgelehnt (einmal je Verbindung und Code, 2.8.0). Nicht wiederholen, nicht neu koppeln.
+     * 463 = Kontobeschränkung ODER fehlendes Privatsphäre-Token (tctoken), so ordnet Upstream 7.2.4 ihn ein. 475 ungeprüft.
+     */
+    sendRestriction?: { code: 463 | 475, at: number, hint: string }
+    /**
+     * Am Handy wurde ein falscher Pairing-Code eingegeben (stage refresh_code, 2.8.0). Der alte Code gilt nicht mehr; einen neuen
+     * fordert die Anwendung nur auf Klick an (requestPairingCode). Einmal je laufender Anfrage. Gegen das echte WhatsApp ungeprüft.
+     */
+    pairingCodeRefresh?: { at: number }
 }
 
 export type ReachoutTimelockState = {

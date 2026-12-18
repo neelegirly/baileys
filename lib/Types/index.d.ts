@@ -44,7 +44,15 @@ export declare const enum DisconnectReason {
     restartRequired = 515,
     multideviceMismatch = 411,
     forbidden = 403,
-    unavailableService = 503
+    unavailableService = 503,
+    /** vorübergehende Sperre; Ablauf und Grund in lastDisconnect.info (2.8.0) */
+    tempBanned = 402,
+    /** 403 aus <failure>: Konto gesperrt (LOCKED); gleicher Wert wie forbidden */
+    locked = 403,
+    /** Programm veraltet: WA-Version erneuern statt Schleife */
+    clientOutdated = 405,
+    banned = 406,
+    badUserAgent = 409
 }
 
 export type WAInitResponse = {
