@@ -36,9 +36,20 @@ export declare function decodeMessageNode(stanza: BinaryNode, meId: string, meLi
     sender: string
 }
 
+/** Gründe für das Attribut `error` der Retry-Quittung (Auszug, wie WhatsApp Web) */
+export declare const RETRY_REASON: {
+    SignalErrorNoSession: 1
+    SignalErrorBadMac: 7
+}
+
+/** 1 bei fehlender Sitzung bzw. fehlendem Sender-Key, 7 bei Bad MAC, sonst undefined */
+export declare const retryReasonFromError: (error: unknown) => 1 | 7 | undefined
+
 export declare const decryptMessageNode: (stanza: BinaryNode, meId: string, meLid: string, repository: SignalRepository, logger: ILogger) => {
     fullMessage: proto.IWebMessageInfo
     category: string
     author: string
+    /** Grund des ersten Entschlüsselungsfehlers (für die Retry-Quittung), undefined = unbekannt */
+    getRetryReason(): 1 | 7 | undefined
     decrypt(): Promise<void>
 }
