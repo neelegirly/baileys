@@ -1,0 +1,665 @@
+# 📦 npm veröffentlichen – Trusted Publishing (OIDC), kein npm-Token, kein Repo-Secret.
+#
+# Dieser Dateiname (npm-veroeffentlichen.yml) und das Environment "npm-veroeffentlichen" stehen so im Trusted-Publisher-Eintrag
+# auf npmjs.com (Paket → Settings → Trusted Publisher → GitHub Actions). Datei nicht umbenennen, sonst lehnt npm ab.
+#
+# Auslöser
+#   (a) push auf main: release-please pflegt den Release-PR (Version, CHANGELOG.md). Erst wenn Neele diesen PR mergt, legt
+#       release-please Tag + GitHub Release an, und dieselbe Ausführung veröffentlicht unter dist-tag "latest".
+#       (Ein mit GITHUB_TOKEN angelegtes Release startet keinen weiteren Workflow, deshalb steckt release-please in dieser Datei.)
+#   (b) Release veröffentlicht (von Hand auf github.com, Tag vX.Y.Z, kein Prerelease) → "latest".
+#   (c) Run workflow (workflow_dispatch) → "next". Pflicht-Eingabe: erwartete sha256 der Paketdatei. Nur wenn die frisch
+#       gepackte Datei Byte für Byte diese Prüfsumme hat, wird sie veröffentlicht. "latest" darf dabei nicht wandern.
+#
+# Jobs: plan → pruefen (Node 22.22.3 + 24) → packen (Node 22.22.3 / npm 10.9.8, ohne Skripte) → veroeffentlichen
+#       (Environment mit Freigabe durch Neele, id-token: write, npm ≥ 11.5.1, --provenance, --tag <kanal>)
+#       → installationspruefung (frischer Ordner aus der Registry) → github-release → status (Datei für FABLE)
+#       → fehler-melden (Issue, nur bei Fehler; einziger Job mit issues: write außer release-please).
+# Kein fremder Code im Veröffentlichungs-Job: kein npm ci, keine Tests, kein Checkout, nur die geprüfte Paketdatei.
+name: npm veröffentlichen
+run-name: >-
+  npm veröffentlichen
+  ${{ github.event_name == 'workflow_dispatch' && format('next von {0}', github.ref_name) || '' }}
+  ${{ github.event_name == 'release' && format('latest {0}', github.event.release.tag_name) || '' }}
+  ${{ github.event_name == 'push' && format('main {0}', github.sha) || '' }}
+
+on:
+  push:
+    branches:
+      - main
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      sha256:
+        description: 'Erwartete sha256 der Paketdatei .tgz (64 Zeichen, z. B. Zeile aus release-1130/SHA256SUMS)'
+        required: true
+        type: string
+      kanal:
+        description: 'npm dist-tag (über diesen Weg nur next; latest kommt über den Release-PR)'
+        required: true
+        type: choice
+        default: next
+        options:
+          - next
+
+permissions: {}
+
+env:
+  NODE_PACK: '22.22.3'       # wie beim Bau in CT 201 (npm 10.9.8) → gleiche Paketdatei, Byte für Byte
+  NPM_PACK: '10.9.8'
+  NPM_PUBLISH: '11.21.3'     # Trusted Publishing braucht npm ≥ 11.5.1; 11.21.3 läuft auf Node ≥ 22.9
+  REGISTRY: 'https://registry.npmjs.org/'
+  NPM_CONFIG_UPDATE_NOTIFIER: 'false'
+  NPM_CONFIG_FUND: 'false'
+
+jobs:
+  release-please:
+    name: Release-PR / GitHub Release (release-please)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write          # Tag + GitHub Release + Release-Zweig
+      pull-requests: write     # Release-PR anlegen/pflegen
+      issues: write            # Labels "autorelease: pending/tagged" (laut README der Action nötig)
+    concurrency:
+      group: release-please-${{ github.repository }}
+      cancel-in-progress: false
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - name: release-please
+        id: rp
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  plan:
+    name: Plan (was, woher, welcher Kanal)
+    needs: release-please
+    if: ${{ !cancelled() && (needs.release-please.result == 'success' || needs.release-please.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      los: ${{ steps.plan.outputs.los }}
+      kanal: ${{ steps.plan.outputs.kanal }}
+      ref: ${{ steps.plan.outputs.ref }}
+      tag: ${{ steps.plan.outputs.tag }}
+      soll_sha256: ${{ steps.plan.outputs.soll_sha256 }}
+      commit: ${{ steps.stand.outputs.commit }}
+      name: ${{ steps.stand.outputs.name }}
+      version: ${{ steps.stand.outputs.version }}
+    steps:
+      - name: Ereignis auswerten
+        id: plan
+        shell: bash
+        env:
+          EREIGNIS: ${{ github.event_name }}
+          RP_ERSTELLT: ${{ needs.release-please.outputs.release_created }}
+          RP_TAG: ${{ needs.release-please.outputs.tag_name }}
+          REL_TAG: ${{ github.event.release.tag_name }}
+          REL_PRE: ${{ github.event.release.prerelease }}
+          IN_SHA256: ${{ inputs.sha256 }}
+          IN_KANAL: ${{ inputs.kanal }}
+        run: |
+          set -euo pipefail
+          tagmuster='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+          los=false; kanal=""; ref=""; tag=""; soll=""
+          case "${EREIGNIS}" in
+            push)
+              if [ "${RP_ERSTELLT}" = "true" ]; then
+                los=true; kanal=latest; tag="${RP_TAG}"; ref="refs/tags/${RP_TAG}"
+              else
+                echo "Kein neues Release (nur Release-PR gepflegt). Nichts zu veröffentlichen."
+              fi ;;
+            release)
+              if [ "${REL_PRE}" = "true" ]; then
+                echo "::error::Release ${REL_TAG} ist als Prerelease markiert. Testversionen über Run workflow (next, mit sha256) veröffentlichen."
+                exit 1
+              fi
+              los=true; kanal=latest; tag="${REL_TAG}"; ref="refs/tags/${REL_TAG}" ;;
+            workflow_dispatch)
+              [[ "${IN_SHA256}" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::sha256 muss 64 Kleinbuchstaben-Hexzeichen haben"; exit 1; }
+              [ "${IN_KANAL}" = "next" ] || { echo "::error::Über Run workflow nur Kanal next"; exit 1; }
+              los=true; kanal=next; soll="${IN_SHA256}"; ref="${GITHUB_SHA}" ;;
+            *) echo "::error::Unbekanntes Ereignis ${EREIGNIS}"; exit 1 ;;
+          esac
+          if [ "${los}" = "true" ] && [ "${kanal}" = "latest" ]; then
+            [[ "${tag}" =~ ${tagmuster} ]] || { echo "::error::Ungültiger Tag '${tag}' (erwartet vX.Y.Z)"; exit 1; }
+          fi
+          { echo "los=${los}"; echo "kanal=${kanal}"; echo "ref=${ref}"; echo "tag=${tag}"; echo "soll_sha256=${soll}"; } >> "${GITHUB_OUTPUT}"
+          echo "los=${los} kanal=${kanal:-–} ref=${ref:-–}"
+
+      - name: Quelle holen
+        if: steps.plan.outputs.los == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.plan.outputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Node einrichten
+        if: steps.plan.outputs.los == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_PACK }}
+          package-manager-cache: false
+
+      - name: Version, Tag, package.json und npm-Stand prüfen
+        id: stand
+        if: steps.plan.outputs.los == 'true'
+        shell: bash
+        env:
+          KANAL: ${{ steps.plan.outputs.kanal }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          name="$(node -p 'require("./package.json").name')"
+          version="$(node -p 'require("./package.json").version')"
+          commit="$(git rev-parse 'HEAD^{commit}')"
+          vorab=false; [[ "${version}" == *-* ]] && vorab=true
+          if [ "${KANAL}" = "latest" ]; then
+            [ "v${version}" = "${TAG}" ] || { echo "::error::Tag ${TAG} passt nicht zu package.json (${version})"; exit 1; }
+            [ "${vorab}" = "false" ] || { echo "::error::${version} ist eine Vorabversion; latest nur für X.Y.Z"; exit 1; }
+            [ "$(git rev-parse "refs/tags/${TAG}^{commit}")" = "${commit}" ] || { echo "::error::Ausgecheckter Stand ist nicht der Tag ${TAG}"; exit 1; }
+            git merge-base --is-ancestor "${commit}" origin/main || { echo "::error::Tag ${TAG} (${commit}) liegt nicht auf main"; exit 1; }
+            # latest darf nur vorwärts wandern (nie auf eine ältere Nummer zurück)
+            # Leere Antwort nur bei E404 (neues Paket); jeder andere Registry-Fehler bricht ab (sonst entfiele die Prüfung still)
+            if ! alt="$(npm view "${name}" dist-tags.latest --registry "${REGISTRY}" 2>"${RUNNER_TEMP}/latest.err")"; then
+              grep -q E404 "${RUNNER_TEMP}/latest.err" || { echo "::error::npm view ${name} dist-tags.latest gescheitert: $(head -c 500 "${RUNNER_TEMP}/latest.err")"; exit 1; }
+              alt=""
+            fi
+            if [ -n "${alt}" ]; then
+              node -e '
+                const z = (s) => s.split("-")[0].split(".").map(Number);
+                const [a, b] = [z(process.argv[1]), z(process.argv[2])];
+                for (let i = 0; i < 3; i++) { if (b[i] > a[i]) process.exit(0); if (b[i] < a[i]) process.exit(1) }
+                process.exit(1)' "${alt}" "${version}" \
+                || { echo "::error::${version} ist nicht neuer als latest ${alt}. latest würde zurückwandern (Abbruch)."; exit 1; }
+              echo "latest heute ${alt} → neu ${version}"
+            fi
+          else
+            [ "${commit}" = "${GITHUB_SHA}" ] || { echo "::error::Ausgecheckt ist nicht der Start-Commit ${GITHUB_SHA}"; exit 1; }
+            if t="$(git rev-parse -q --verify "refs/tags/v${version}^{commit}" 2>/dev/null)"; then
+              [ "${t}" = "${commit}" ] || { echo "::error::Tag v${version} gibt es schon, er zeigt aber auf ${t}, nicht auf ${commit}"; exit 1; }
+            fi
+            [ "${vorab}" = "true" ] || echo "::notice::${version} ist eine stabile Nummer, geht aber ausdrücklich nur auf next (latest bleibt)."
+          fi
+          NAME="${name}" node -e '
+            const p = require("./package.json"); const e = process.env;
+            const fail = (m) => { console.error("::error::" + m); process.exit(1) };
+            const url = String((p.repository || {}).url || "").replace(/^git\+/, "").replace(/\.git$/, "");
+            if (url !== "https://github.com/" + e.GITHUB_REPOSITORY) fail("repository.url passt nicht genau zu " + e.GITHUB_REPOSITORY + ": " + url);
+            const s = p.scripts || {};
+            for (const k of ["preinstall", "install", "postinstall", "prepare"]) if (s[k]) fail("Installationsskript " + k + " ist nicht erlaubt");
+            const pc = p.publishConfig || {};
+            if (pc.tag || pc.registry || pc.provenance === false) fail("publishConfig setzt tag, registry oder provenance=false");
+            if (p.private) fail("Paket ist private");'
+          if out="$(npm view "${name}@${version}" version --registry "${REGISTRY}" 2>&1)"; then
+            [ -z "${out}" ] || { echo "::error::${name}@${version} steht schon auf npm. Nichts überschreiben (Abbruch)."; exit 1; }
+          else
+            grep -q E404 <<<"${out}" || { echo "::error::npm view ${name}@${version} gescheitert: ${out}"; exit 1; }
+          fi
+          # Eigene Pakete müssen genau gepinnt und schon auf npm sein (Reihenfolge libsignal → baileys → wa-api)
+          node -e '
+            const d = require("./package.json").dependencies || {};
+            for (const [k, v] of Object.entries(d)) if (k.startsWith("@neelegirly/")) console.log(k + "@" + v);' > "${RUNNER_TEMP}/eigene.txt"
+          while IFS= read -r dep; do
+            [ -n "${dep}" ] || continue
+            [[ "${dep#@*@}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::${dep} ist nicht genau gepinnt"; exit 1; }
+            npm view "${dep}" version --registry "${REGISTRY}" >/dev/null 2>&1 || { echo "::error::Zuerst ${dep} veröffentlichen (auf npm nicht gefunden)"; exit 1; }
+            echo "Vorgänger auf npm: ${dep}"
+          done < "${RUNNER_TEMP}/eigene.txt"
+          { echo "commit=${commit}"; echo "name=${name}"; echo "version=${version}"; } >> "${GITHUB_OUTPUT}"
+          echo "${name}@${version} aus ${commit} → dist-tag ${KANAL}"
+
+  pruefen:
+    name: Prüfen (Node ${{ matrix.node }})
+    needs: plan
+    # Statusfunktion nötig: ohne sie ergänzt GitHub success() für ALLE Vorfahren, und release-please ist bei release/dispatch
+    # übersprungen → die ganze Kette würde still übersprungen (actions/runner#2205). !failure() hält bei rotem Vorfahr an,
+    # und der direkte Vorgänger muss ausdrücklich success sein.
+    if: ${{ !cancelled() && !failure() && needs.plan.result == 'success' && needs.plan.outputs.los == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        node: ['22.22.3', '24']
+    steps:
+      - name: Quelle holen (genau der geplante Commit)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+
+      - name: Node einrichten
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+
+      - name: Abhängigkeiten frisch installieren (npm ci, ohne Skripte)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Tests
+        run: npm test
+
+      - name: Arbeitsbaum unverändert
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            git status --short --untracked-files=no
+            echo "::error::Tests oder Bau haben eingecheckte Dateien verändert"
+            exit 1
+          fi
+
+      - name: Sicherheit – npm audit (Laufzeit, ab hoch)
+        if: matrix.node == '22.22.3'
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Sicherheit – Signaturen der installierten Abhängigkeiten
+        if: matrix.node == '22.22.3'
+        run: npm audit signatures
+
+  packen:
+    name: Packen und Prüfsumme (Node 22.22.3 / npm 10.9.8)
+    needs: [plan, pruefen]
+    # Statusfunktion nötig: ohne sie ergänzt GitHub success() für ALLE Vorfahren, und release-please ist bei release/dispatch
+    # übersprungen → die ganze Kette würde still übersprungen (actions/runner#2205). !failure() hält bei rotem Vorfahr an,
+    # und der direkte Vorgänger muss ausdrücklich success sein.
+    if: ${{ !cancelled() && !failure() && needs.plan.result == 'success' && needs.plan.outputs.los == 'true' && needs.pruefen.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      datei: ${{ steps.pack.outputs.datei }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
+      sha512: ${{ steps.pack.outputs.sha512 }}
+    steps:
+      - name: Quelle holen (genau der geprüfte Commit)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+
+      - name: Node einrichten
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_PACK }}
+          package-manager-cache: false
+
+      - name: Packen (ohne Skripte), Prüfsummen und Paketinhalt
+        id: pack
+        shell: bash
+        env:
+          SOLL_SHA256: ${{ needs.plan.outputs.soll_sha256 }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "${COMMIT}" ] || { echo "::error::Nicht der geprüfte Commit"; exit 1; }
+          [ "$(npm --version)" = "${NPM_PACK}" ] || echo "::warning::npm $(npm --version) statt ${NPM_PACK}: Paketdatei kann in den gzip-Bytes abweichen"
+          d="${RUNNER_TEMP}/paket"; rm -rf "${d}"; mkdir -p "${d}"
+          npm pack --ignore-scripts --loglevel=warn --pack-destination "${d}" >/dev/null
+          [ "$(find "${d}" -maxdepth 1 -name '*.tgz' | wc -l)" = 1 ] || { echo "::error::nicht genau eine Paketdatei"; exit 1; }
+          f="$(find "${d}" -maxdepth 1 -name '*.tgz')"; base="$(basename "${f}")"
+          summen() { sha256sum "$1" | cut -d' ' -f1; echo "sha512-$(openssl dgst -sha512 -binary "$1" | base64 -w0)"; gzip -dc "$1" | sha256sum | cut -d' ' -f1; }
+          { read -r ist256; read -r ist512; read -r isttar; } < <(summen "${f}")
+          echo "frisch gepackt: ${base} sha256 ${ist256} ${ist512} tar ${isttar}"
+          if [ -n "${SOLL_SHA256}" ] && [ "${ist256}" != "${SOLL_SHA256}" ]; then
+            # Gleicher Inhalt, nur andere gzip-Bytes (andere zlib)? Dann nur die im Commit mitgelieferte geprüfte Datei.
+            k=".npm-veroeffentlichen/${base}"
+            if [ -f "${k}" ] && [ ! -L "${k}" ]; then
+              { read -r k256; read -r k512; read -r ktar; } < <(summen "${k}")
+              [ "${k256}" = "${SOLL_SHA256}" ] && [ "${ktar}" = "${isttar}" ] \
+                || { echo "::error::${k} ist nicht die erwartete Paketdatei oder hat anderen Inhalt. NICHT veröffentlichen."; exit 1; }
+              cp "${k}" "${f}"; ist256="${k256}"; ist512="${k512}"
+              echo "::notice::Nur die gzip-Bytes weichen ab (Inhalt gleich). Verwendet wird die geprüfte Datei ${k} aus dem Commit."
+            else
+              echo "::error::sha256 ${ist256} ≠ erwartet ${SOLL_SHA256}. NICHT veröffentlicht."
+              exit 1
+            fi
+          fi
+          # Paketinhalt: Sperrliste und Größe (aus der echten Paketdatei, nicht aus einem Trockenlauf)
+          tar -tzf "${f}" > "${RUNNER_TEMP}/dateien.txt"
+          node - "${RUNNER_TEMP}/dateien.txt" "${f}" <<'JS'
+          const fs = require('fs')
+          const dateien = fs.readFileSync(process.argv[2], 'utf8').split('\n').filter(Boolean).map(p => p.replace(/^package\//, ''))
+          const groesse = fs.statSync(process.argv[3]).size
+          const verboten = [
+            /(^|\/)\.env($|\.)/, /(^|\/)\.npmrc$/, /(^|\/)\.git\//, /(^|\/)node_modules\//, /(^|\/)\.github\//,
+            /(^|\/)(sessions|auth_info[^/]*|baileys_auth_info|backups?)\//,
+            /(^|\/)creds\.json$/, /(^|\/)(pre-key|session|sender-key|app-state-sync-key|app-state-sync-version)-[^/]*\.json$/,
+            /\.(pem|key|p12|pfx|sqlite3?|db|tgz|log)$/i,
+          ]
+          const treffer = dateien.filter(p => verboten.some(r => r.test(p)))
+          console.log('Dateien im Paket:\n  ' + dateien.join('\n  '))
+          console.log(`${dateien.length} Dateien, ${groesse} Bytes gepackt`)
+          if (treffer.length) { console.error('::error::Nicht erlaubte Dateien im Paket: ' + treffer.join(', ')); process.exit(1) }
+          if (groesse > 8 * 1024 * 1024) { console.error(`::error::Paket ist ${groesse} Bytes groß (Grenze 8 MiB)`); process.exit(1) }
+          JS
+          printf '%s  %s\n' "${ist256}" "${base}" > "${d}/SHA256SUMS"
+          { echo "datei=${base}"; echo "sha256=${ist256}"; echo "sha512=${ist512}"; } >> "${GITHUB_OUTPUT}"
+
+      - name: Paketdatei für den Veröffentlichungs-Job ablegen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paket
+          path: ${{ runner.temp }}/paket/
+          if-no-files-found: error
+          retention-days: 30
+
+  veroeffentlichen:
+    name: Auf npm veröffentlichen (OIDC, Herkunftsnachweis)
+    needs: [plan, packen]
+    # Statusfunktion nötig: ohne sie ergänzt GitHub success() für ALLE Vorfahren, und release-please ist bei release/dispatch
+    # übersprungen → die ganze Kette würde still übersprungen (actions/runner#2205). !failure() hält bei rotem Vorfahr an,
+    # und der direkte Vorgänger muss ausdrücklich success sein.
+    if: ${{ !cancelled() && !failure() && needs.plan.result == 'success' && needs.plan.outputs.los == 'true' && needs.packen.result == 'success' }}
+    runs-on: ubuntu-latest      # Trusted Publishing nur auf GitHub-hosted Runnern
+    timeout-minutes: 20
+    environment:
+      name: npm-veroeffentlichen   # Freigabe durch Neele (Required reviewer); genau so im Trusted Publisher eingetragen
+      url: https://www.npmjs.com/package/${{ needs.plan.outputs.name }}/v/${{ needs.plan.outputs.version }}
+    permissions:
+      contents: read
+      id-token: write          # nur für die OIDC-Anmeldung bei npm und den Herkunftsnachweis
+    concurrency:
+      group: npm-veroeffentlichen-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      NAME: ${{ needs.plan.outputs.name }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      KANAL: ${{ needs.plan.outputs.kanal }}
+      DATEI: ${{ needs.packen.outputs.datei }}
+      IST_SHA256: ${{ needs.packen.outputs.sha256 }}
+      IST_SHA512: ${{ needs.packen.outputs.sha512 }}
+      SOLL_SHA256: ${{ needs.plan.outputs.soll_sha256 }}
+    steps:
+      - name: Geprüfte Paketdatei holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paket
+          path: ${{ runner.temp }}/paket
+
+      - name: Node einrichten
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_PACK }}
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: npm für Trusted Publishing (mindestens 11.5.1)
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g "npm@${NPM_PUBLISH}" --ignore-scripts --no-audit --no-fund >/dev/null
+          v="$(npm --version)"
+          node -e 'const v = process.argv[1].split(".").map(Number); process.exit(v[0] > 11 || (v[0] === 11 && (v[1] > 5 || (v[1] === 5 && v[2] >= 1))) ? 0 : 1)' "${v}" \
+            || { echo "::error::npm ${v} ist zu alt für Trusted Publishing (mindestens 11.5.1)"; exit 1; }
+          echo "node $(node --version), npm ${v}"
+
+      - name: Datei, Kanal und npm-Stand unmittelbar vor dem Hochladen prüfen
+        shell: bash
+        run: |
+          set -euo pipefail
+          f="${RUNNER_TEMP}/paket/${DATEI}"
+          [[ "${DATEI}" =~ ^[A-Za-z0-9._-]+\.tgz$ ]] && [ -f "${f}" ] || { echo "::error::Paketdatei fehlt"; exit 1; }
+          [ "$(sha256sum "${f}" | cut -d' ' -f1)" = "${IST_SHA256}" ] || { echo "::error::Paketdatei hat sich seit dem Packen verändert"; exit 1; }
+          [ -z "${SOLL_SHA256}" ] || [ "${IST_SHA256}" = "${SOLL_SHA256}" ] || { echo "::error::sha256 ≠ erwartete sha256"; exit 1; }
+          [ "sha512-$(openssl dgst -sha512 -binary "${f}" | base64 -w0)" = "${IST_SHA512}" ] || { echo "::error::sha512 passt nicht"; exit 1; }
+          case "${KANAL}" in latest|next) ;; *) echo "::error::Unbekannter Kanal ${KANAL}"; exit 1 ;; esac
+          if out="$(npm view "${NAME}@${VERSION}" version --registry "${REGISTRY}" 2>&1)"; then
+            [ -z "${out}" ] || { echo "::error::${NAME}@${VERSION} steht schon auf npm (Abbruch)"; exit 1; }
+          else
+            grep -q E404 <<<"${out}" || { echo "::error::npm view gescheitert: ${out}"; exit 1; }
+          fi
+          # Leere Antwort nur bei E404 (neues Paket); sonst Abbruch (sonst Fehlalarm "latest gewandert" bzw. stille Lücke)
+          if ! latest="$(npm view "${NAME}" dist-tags.latest --registry "${REGISTRY}" 2>"${RUNNER_TEMP}/latest.err")"; then
+            grep -q E404 "${RUNNER_TEMP}/latest.err" || { echo "::error::npm view ${NAME} dist-tags.latest gescheitert: $(head -c 500 "${RUNNER_TEMP}/latest.err")"; exit 1; }
+            latest=""
+          fi
+          { echo "PAKET_DATEI=${f}"; echo "LATEST_VORHER=${latest}"; } >> "${GITHUB_ENV}"
+          echo "${NAME}@${VERSION} → ${KANAL}; latest vorher: ${latest:-keins}"
+
+      - name: npm publish --provenance --tag ${{ needs.plan.outputs.kanal }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          if npm publish "${PAKET_DATEI}" --provenance --access public --tag "${KANAL}" --ignore-scripts --registry "${REGISTRY}" 2>&1 | tee "${RUNNER_TEMP}/publish.log"; then
+            exit 0
+          fi
+          echo "::error::npm publish gescheitert — Zeilen zur OIDC-Anmeldung:"
+          grep -i 'oidc' "${RUNNER_TEMP}/publish.log" || echo "(keine oidc-Zeilen)"
+          echo "Häufigste Ursache: Trusted Publisher auf npmjs.com passt nicht genau zu ${GITHUB_REPOSITORY} / npm-veroeffentlichen.yml / Environment npm-veroeffentlichen."
+          exit 1
+
+      - name: Nachprüfen (Prüfsumme auf npm, dist-tags)
+        shell: bash
+        run: |
+          set -euo pipefail
+          got=""
+          for _ in $(seq 1 30); do
+            got="$(npm view "${NAME}@${VERSION}" dist.integrity --registry "${REGISTRY}" --prefer-online 2>/dev/null || true)"
+            [ -n "${got}" ] && break
+            sleep 10
+          done
+          [ "${got}" = "${IST_SHA512}" ] || { echo "::error::Auf npm '${got:-nicht sichtbar}' statt ${IST_SHA512}. NICHT neu veröffentlichen, nachsehen."; exit 1; }
+          tagv="$(npm view "${NAME}" "dist-tags.${KANAL}" --registry "${REGISTRY}" --prefer-online 2>/dev/null || true)"
+          [ "${tagv}" = "${VERSION}" ] || { echo "::error::dist-tag ${KANAL} zeigt auf '${tagv}' statt ${VERSION}"; exit 1; }
+          if [ "${KANAL}" != "latest" ]; then
+            latest="$(npm view "${NAME}" dist-tags.latest --registry "${REGISTRY}" --prefer-online 2>/dev/null || true)"
+            [ "${latest}" = "${LATEST_VORHER}" ] || { echo "::error::latest ist jetzt '${latest}' statt '${LATEST_VORHER}'. Sofort zurücksetzen (Anleitung, Rückweg)."; exit 1; }
+          fi
+          echo "FERTIG: ${NAME}@${VERSION} unter ${KANAL}, ${got}"
+
+  installationspruefung:
+    name: Installationsprüfung (Node ${{ matrix.node }}, frischer Ordner)
+    needs: [plan, packen, veroeffentlichen]
+    # Statusfunktion nötig: ohne sie ergänzt GitHub success() für ALLE Vorfahren, und release-please ist bei release/dispatch
+    # übersprungen → die ganze Kette würde still übersprungen (actions/runner#2205). !failure() hält bei rotem Vorfahr an,
+    # und der direkte Vorgänger muss ausdrücklich success sein.
+    if: ${{ !cancelled() && !failure() && needs.plan.result == 'success' && needs.plan.outputs.los == 'true' && needs.veroeffentlichen.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.22.3', '24']
+    env:
+      NAME: ${{ needs.plan.outputs.name }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      KANAL: ${{ needs.plan.outputs.kanal }}
+      IST_SHA512: ${{ needs.packen.outputs.sha512 }}
+    steps:
+      - name: Node einrichten
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+
+      - name: Aus der Registry in einen leeren Ordner installieren
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="${RUNNER_TEMP}/probe"; rm -rf "${d}"; mkdir -p "${d}"; cd "${d}"
+          npm init -y >/dev/null
+          for _ in $(seq 1 30); do
+            [ "$(npm view "${NAME}@${VERSION}" dist.integrity --registry "${REGISTRY}" --prefer-online 2>/dev/null || true)" = "${IST_SHA512}" ] && break
+            sleep 10
+          done
+          npm install "${NAME}@${VERSION}" --save-exact --ignore-scripts --no-audit --no-fund --registry "${REGISTRY}"
+          node -e 'const v = JSON.parse(require("fs").readFileSync("node_modules/" + process.argv[1] + "/package.json", "utf8")).version; if (v !== process.argv[2]) { console.error("::error::installiert " + v); process.exit(1) }' "${NAME}" "${VERSION}"
+          integ="$(node -p 'require("./package-lock.json").packages["node_modules/" + process.argv[1]].integrity' "${NAME}")"
+          [ "${integ}" = "${IST_SHA512}" ] || { echo "::error::installierte Datei hat ${integ}, erwartet ${IST_SHA512}"; exit 1; }
+
+      - name: require() und import()
+        shell: bash
+        working-directory: ${{ runner.temp }}/probe
+        run: |
+          set -euo pipefail
+          timeout 120 node -e 'const m = require(process.argv[1]); if (m == null) process.exit(1); console.log("require ok:", Object.keys(m).length, "Exporte"); process.exit(0)' "${NAME}"
+          timeout 120 node --input-type=module -e 'const m = await import(process.argv[1]); console.log("import ok:", Object.keys(m).length, "Exporte"); process.exit(0)' "${NAME}"
+
+      - name: npm audit signatures (Registry-Signaturen und Herkunftsnachweise)
+        working-directory: ${{ runner.temp }}/probe
+        run: npm audit signatures
+
+  github-release:
+    name: GitHub Release (Paketdatei anhängen; bei next Vorabversion anlegen)
+    needs: [plan, packen, installationspruefung]
+    # Statusfunktion nötig: ohne sie ergänzt GitHub success() für ALLE Vorfahren, und release-please ist bei release/dispatch
+    # übersprungen → die ganze Kette würde still übersprungen (actions/runner#2205). !failure() hält bei rotem Vorfahr an,
+    # und der direkte Vorgänger muss ausdrücklich success sein.
+    if: ${{ !cancelled() && !failure() && needs.plan.result == 'success' && needs.plan.outputs.los == 'true' && needs.installationspruefung.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      KANAL: ${{ needs.plan.outputs.kanal }}
+      NAME: ${{ needs.plan.outputs.name }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      COMMIT: ${{ needs.plan.outputs.commit }}
+      DATEI: ${{ needs.packen.outputs.datei }}
+    steps:
+      - name: Geprüfte Paketdatei holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paket
+          path: ${{ runner.temp }}/paket
+
+      - name: Release anlegen oder ergänzen
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          f="${RUNNER_TEMP}/paket/${DATEI}"
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            if gh release view "${tag}" --json assets --jq '.assets[].name' | grep -qxF "${DATEI}"; then
+              echo "Release ${tag} hat die Paketdatei schon"
+            else
+              gh release upload "${tag}" "${f}" "${RUNNER_TEMP}/paket/SHA256SUMS"
+            fi
+          elif [ "${KANAL}" = "next" ]; then
+            printf 'Testversion **%s@%s** auf npm unter `next` (latest unverändert).\n\n    npm install %s@next\n\nHerkunftsnachweis: https://www.npmjs.com/package/%s/v/%s#provenance\n' \
+              "${NAME}" "${VERSION}" "${NAME}" "${NAME}" "${VERSION}" > "${RUNNER_TEMP}/notes.md"
+            gh release create "${tag}" "${f}" "${RUNNER_TEMP}/paket/SHA256SUMS" --target "${COMMIT}" --prerelease --latest=false \
+              --title "${tag} (next)" --notes-file "${RUNNER_TEMP}/notes.md"
+          else
+            echo "::warning::Release ${tag} fehlt (latest kommt sonst immer über release-please oder ein von Hand veröffentlichtes Release)"
+          fi
+
+  status:
+    name: Status für FABLE
+    needs: [release-please, plan, pruefen, packen, veroeffentlichen, installationspruefung, github-release]
+    if: ${{ always() && (needs.plan.outputs.los == 'true' || contains(needs.*.result, 'failure')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: npm-status.json schreiben
+        shell: bash
+        env:
+          ERGEBNISSE: ${{ toJSON(needs) }}
+          EREIGNIS: ${{ github.event_name }}
+          NAME: ${{ needs.plan.outputs.name }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          KANAL: ${{ needs.plan.outputs.kanal }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+          SHA256: ${{ needs.packen.outputs.sha256 }}
+          SHA512: ${{ needs.packen.outputs.sha512 }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/status"
+          jq -n --argjson n "${ERGEBNISSE}" \
+            --arg repo "${GITHUB_REPOSITORY}" --arg lauf "${GITHUB_RUN_ID}" --arg versuch "${GITHUB_RUN_ATTEMPT}" \
+            --arg url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --arg ereignis "${EREIGNIS}" --arg paket "${NAME}" --arg version "${VERSION}" --arg kanal "${KANAL}" \
+            --arg commit "${COMMIT}" --arg sha256 "${SHA256}" --arg sha512 "${SHA512}" \
+            --arg zeit "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+            ($n | with_entries(.value = .value.result)) as $jobs
+            | { schema: "onimai-npm-status/1", zeit: $zeit, repo: $repo, lauf: $lauf, versuch: $versuch, url: $url,
+                ereignis: $ereignis, paket: $paket, version: $version, kanal: $kanal, commit: $commit,
+                sha256: $sha256, integrity: $sha512, jobs: $jobs,
+                ergebnis: (if ([$jobs[]] | any(. == "failure" or . == "cancelled")) then "fehler"
+                           elif $jobs.installationspruefung == "success" then "veroeffentlicht"
+                           else "nicht-veroeffentlicht" end) }' > "${RUNNER_TEMP}/status/npm-status.json"
+          cat "${RUNNER_TEMP}/status/npm-status.json"
+          { echo '### npm veröffentlichen – Status'; echo '```json'; cat "${RUNNER_TEMP}/status/npm-status.json"; echo '```'; } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Statusdatei ablegen (Artefakt npm-status)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-status
+          path: ${{ runner.temp }}/status/npm-status.json
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true      # "Re-run failed jobs" lädt npm-status erneut hoch; ohne overwrite evtl. Namenskonflikt (Prüfung R2 N1)
+
+      - name: Geplant, aber nichts veröffentlicht? (kein stiller Ausfall)
+        shell: bash
+        env:
+          LOS: ${{ needs.plan.outputs.los }}
+        run: |
+          set -euo pipefail
+          e="$(jq -r .ergebnis "${RUNNER_TEMP}/status/npm-status.json")"
+          if [ "${LOS}" = "true" ] && [ "${e}" = "nicht-veroeffentlicht" ]; then
+            echo "::error::Veröffentlichung war geplant, aber Jobs wurden übersprungen. Nichts veröffentlicht. Lauf ansehen (Issue folgt)."
+            exit 1
+          fi
+          echo "Ergebnis: ${e}"
+
+  fehler-melden:
+    name: Fehler melden (Issue)
+    needs: [release-please, plan, pruefen, packen, veroeffentlichen, installationspruefung, github-release, status]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write            # nur hier: ein offenes Issue anlegen oder ergänzen (GitHub benachrichtigt Neele)
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ERGEBNISSE: ${{ toJSON(needs) }}
+      EREIGNIS: ${{ github.event_name }}
+      NAME: ${{ needs.plan.outputs.name }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      KANAL: ${{ needs.plan.outputs.kanal }}
+    steps:
+      - name: Issue anlegen oder ergänzen
+        shell: bash
+        run: |
+          set -euo pipefail
+          titel="npm veröffentlichen fehlgeschlagen"
+          url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          jobs="$(jq -r 'to_entries[] | "- \(.key): \(.value.result)"' <<<"${ERGEBNISSE}")"
+          {
+            echo "Lauf: ${url} (Ereignis ${EREIGNIS}, Versuch ${GITHUB_RUN_ATTEMPT})"
+            echo "Paket: ${NAME:-?}@${VERSION:-?} → ${KANAL:-?}"
+            echo
+            echo "${jobs}"
+            echo
+            echo "Nichts wurde überschrieben. Ist \`veroeffentlichen\` grün und eine spätere Prüfung rot, ist die Version schon auf npm:"
+            echo "nicht neu veröffentlichen, sondern nachsehen (Anleitung, Abschnitt Fehler)."
+          } > "${RUNNER_TEMP}/text.md"
+          nr="$(gh issue list --state open --search "\"${titel}\" in:title" --json number,title --jq "map(select(.title == \"${titel}\")) | .[0].number // empty")"
+          if [ -n "${nr}" ]; then
+            gh issue comment "${nr}" --body-file "${RUNNER_TEMP}/text.md"
+          else
+            gh issue create --title "${titel}" --body-file "${RUNNER_TEMP}/text.md"
+          fi
