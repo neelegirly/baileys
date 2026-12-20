@@ -1,0 +1,70 @@
+# 🧪 Prüfen bei Pull Requests (auch Dependabot): Tests, npm audit, Abhängigkeits-Review. Veröffentlicht nichts,
+# hat keine Schreibrechte und kein id-token. Kein pull_request_target (fremder PR-Code läuft nie mit Rechten).
+# Hinweis: Den Release-PR legt release-please mit GITHUB_TOKEN an; dafür startet GitHub diese Prüfung nicht.
+# Die gleichen Prüfungen laufen deshalb vor dem Veröffentlichen noch einmal in npm-veroeffentlichen.yml.
+name: Prüfen
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: pruefen-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.22.3', '24']
+    steps:
+      - name: Quelle holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node einrichten
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+
+      - name: Abhängigkeiten frisch installieren (ohne Skripte)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Tests
+        run: npm test
+
+      - name: npm audit (Laufzeit, ab hoch)
+        if: matrix.node == '22.22.3'
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Signaturen der Abhängigkeiten
+        if: matrix.node == '22.22.3'
+        run: npm audit signatures
+
+      - name: Paketinhalt (Trockenlauf)
+        if: matrix.node == '22.22.3'
+        run: npm pack --dry-run --ignore-scripts
+
+  abhaengigkeiten:
+    name: Abhängigkeits-Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Neue oder geänderte Abhängigkeiten auf bekannte Lücken prüfen
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never

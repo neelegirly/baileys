@@ -1,0 +1,50 @@
+# Dependabot (kostenlos): wöchentlich Vorschläge als Pull Request, nie automatisch gemergt.
+# Actions bleiben auf Commit-SHA gepinnt (Dependabot aktualisiert SHA und Versionskommentar gemeinsam).
+# Eigene Pakete @neelegirly/* hebt Neele bewusst an (Reihenfolge libsignal → baileys → wa-api), deshalb ausgenommen.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: 'chore(ci)'
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '@neelegirly/*'
+    groups:
+      laufzeit-sicherheit:
+        dependency-type: production
+        applies-to: security-updates
+        patterns:
+          - '*'
+      entwicklung:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - '*'
+    commit-message:
+      prefix: 'fix(deps)'
+      prefix-development: 'chore(deps-dev)'
