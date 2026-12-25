@@ -32,6 +32,7 @@ jobs:
   claude:
     name: Claude arbeitet
     # Fremde kommen hier schon nicht durch. Die Action prueft Schreibrechte danach noch einmal.
+    # Auch das Issue oder der PR selbst muss von uns sein: Sonst kaeme fremder Text in den Auftrag, wenn wir darunter @claude schreiben.
     if: >-
       github.event.sender.type != 'Bot' && (
         (github.event_name == 'issues' &&
@@ -39,9 +40,11 @@ jobs:
           (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))) ||
         ((github.event_name == 'issue_comment' || github.event_name == 'pull_request_review_comment') &&
           contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association || github.event.pull_request.author_association) &&
           contains(github.event.comment.body, '@claude')) ||
         (github.event_name == 'pull_request_review' &&
           contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association) &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) &&
           contains(github.event.review.body, '@claude'))
       )
     runs-on: ubuntu-latest
