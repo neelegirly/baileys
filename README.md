@@ -9,7 +9,7 @@
 [![Node](https://img.shields.io/node/v/%40neelegirly%2Fbaileys?style=for-the-badge&color=c9a7ff&logo=node.js&label=Node)](https://nodejs.org)
 [![Lizenz](https://img.shields.io/npm/l/%40neelegirly%2Fbaileys?style=for-the-badge&color=b39ddb&label=Lizenz)](https://github.com/neelegirly/baileys/blob/main/LICENSE)
 
-[![Release](https://img.shields.io/github/actions/workflow/status/neelegirly/baileys/release.yml?style=for-the-badge&color=ff8fc7&label=Release&logo=githubactions&logoColor=white)](https://github.com/neelegirly/baileys/actions/workflows/release.yml)
+[![Release](https://img.shields.io/github/actions/workflow/status/neelegirly/baileys/npm-veroeffentlichen.yml?style=for-the-badge&color=ff8fc7&label=Release&logo=githubactions&logoColor=white)](https://github.com/neelegirly/baileys/actions/workflows/npm-veroeffentlichen.yml)
 [![ProtoUpdater](https://img.shields.io/github/actions/workflow/status/neelegirly/baileys/onimai-protoupdater.yml?style=for-the-badge&color=c9a7ff&label=ProtoUpdater&logo=githubactions&logoColor=white)](https://github.com/neelegirly/baileys/actions/workflows/onimai-protoupdater.yml)
 [![libsignal](https://img.shields.io/npm/v/%40neelegirly%2Flibsignal?style=for-the-badge&color=ffb7d5&label=libsignal)](https://www.npmjs.com/package/@neelegirly/libsignal)
 [![wa-api](https://img.shields.io/npm/v/%40neelegirly%2Fwa-api?style=for-the-badge&color=b39ddb&label=wa-api)](https://www.npmjs.com/package/@neelegirly/wa-api)
@@ -773,7 +773,7 @@ const { version, isLatest, quelle } = await fetchLatestBaileysVersion({ timeout:
 
 **Onimai ProtoUpdater** (nur im Repository, nicht im npm-Paket): Der Workflow `onimai-protoupdater.yml` prüft täglich die
 WhatsApp-Web-Version und das Schema und öffnet bei einer neuen Version einen Pull Request. Nichts wird zur Laufzeit
-ausgetauscht; veröffentlicht wird nur über `release.yml` per Tag.
+ausgetauscht; veröffentlicht wird nur über `npm-veroeffentlichen.yml` (Release-PR, Freigabe durch Neele).
 
 ```bash
 node scripts/onimai-proto-extract.cjs version
@@ -803,7 +803,7 @@ generateMessageID() // → z. B. "3AC18D8ANEELE3B14420"
 | | Wert | Quelle |
 |---|---|---|
 | Mindestversion (`engines`) | `node >= 16.0.0` | `package.json` |
-| In CI geprüft | Node **22** und **24** | `.github/workflows/release.yml` (Job „Prüfen“) |
+| In CI geprüft | Node **22** und **24** | `.github/workflows/npm-veroeffentlichen.yml` (Job „Prüfen“) |
 
 ### Paket-Kombinationen
 

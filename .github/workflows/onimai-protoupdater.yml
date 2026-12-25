@@ -2,7 +2,7 @@
 # WhatsApp Web (sw.js + Bootstrap-Bundle), nicht nur beim Upstream-Fork (dessen Versions-Pin stand vom 26.07. bis
 # zum Ausfall am 01.12.2026 still). Bei einer neueren Version öffnet er einen Pull Request, der nur
 # lib/Defaults/baileys-version.json anhebt; der Schema-Vergleich steht in der Zusammenfassung des Laufs.
-# Er tauscht nichts zur Laufzeit und veröffentlicht nichts — das bleibt release.yml (Tag vX.Y.Z, Trusted Publishing).
+# Er tauscht nichts zur Laufzeit und veröffentlicht nichts — das bleibt npm-veroeffentlichen.yml (Release-PR, Trusted Publishing).
 # Einmalig in den Repo-Einstellungen nötig, damit der Pull Request entstehen kann:
 #   Settings → Actions → General → Workflow permissions → „Allow GitHub Actions to create and approve pull requests“.
 name: Onimai ProtoUpdater
@@ -144,7 +144,7 @@ jobs:
             echo "- Ändert nur \`lib/Defaults/baileys-version.json\` (Rückfallwert, wenn sw.js und Upstream nicht erreichbar sind)."
             echo "- Schema-Vergleich gegen \`WAProto/WAProto.proto\`: ${KURZ}. Vollständiger Bericht in der Zusammenfassung des Laufs ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
             echo "- Das Schema wird hier bewusst nicht getauscht (Verträglichkeit prüfen, \`WAProto/index.js\` neu erzeugen, testen)."
-            echo "- Veröffentlicht wird erst über \`release.yml\` (Tag \`vX.Y.Z\`)."
+            echo "- Veröffentlicht wird erst über \`npm-veroeffentlichen.yml\` (Release-PR von release-please)."
           } > "$RUNNER_TEMP/pr.md"
           gh pr create --repo "$GITHUB_REPOSITORY" --base "${GITHUB_REF_NAME}" --head "$zweig" \
             --title "chore(protoupdater): WhatsApp-Web-Version ${VERSION}" --body-file "$RUNNER_TEMP/pr.md"

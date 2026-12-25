@@ -1,6 +1,6 @@
 # 🔭 Upstream-Wache (seit 2.5.0): täglich WhiskeySockets Baileys + libsignal-node (Release, Tag, veröffentlichte
 # Sicherheitsmeldungen) mit .github/upstream-stand.json vergleichen. Neues → EIN offenes Issue „🔭 Upstream-Wache“
-# (neu anlegen oder ergänzen). Ändert keinen Code, öffnet keinen PR, veröffentlicht nichts — das bleibt release.yml.
+# (neu anlegen oder ergänzen). Ändert keinen Code, öffnet keinen PR, veröffentlicht nichts — das bleibt npm-veroeffentlichen.yml.
 # Anlass: GHSA-qvv5 (kritisch, Mai 2026) fiel erst im Dezember auf.
 name: Upstream-Wache
 
