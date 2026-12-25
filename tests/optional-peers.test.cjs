@@ -115,6 +115,19 @@ const wavSine = (seconds = 1, rate = 8000) => {
 	return Buffer.concat([header, data])
 }
 
+test('getAudioWaveform: Buffer aus einem gemeinsamen Speicherblock ergibt dieselbe Wellenform', async (t) => {
+	if (!await import('audio-decode').then(() => true, () => false)) return t.skip('audio-decode nicht installiert')
+	const wav = wavSine()
+	// so liegen kleine Buffer in Nodes Pool: fremde Bytes davor und dahinter
+	const block = Buffer.alloc(wav.length + 200, 0xaa)
+	wav.copy(block, 104)
+	const pooled = block.subarray(104, 104 + wav.length)
+	const own = Buffer.from(new Uint8Array(wav).buffer)
+	const expected = await getAudioWaveform(own)
+	assert.ok(expected instanceof Uint8Array)
+	assert.deepEqual(await getAudioWaveform(pooled), expected)
+})
+
 test('getAudioWaveform: mit audio-decode 64 Werte, ohne audio-decode undefined statt Absturz', async (t) => {
 	const debug = []
 	const logger = { debug: (msg) => debug.push(String(msg)) }
