@@ -26,7 +26,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: write # Kommentare schreiben
-      id-token: write # nur fuer die Claude-GitHub-App noetig (CLAUDE_APP=an)
     steps:
       - name: Anmeldung vorhanden?
         id: anmeldung
