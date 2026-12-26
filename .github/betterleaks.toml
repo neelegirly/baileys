@@ -1,0 +1,15 @@
+# Regeln fuer Betterleaks (Tokensuche). Erbt alle eingebauten Regeln.
+# Wird NICHT von selbst geladen: Aufruf immer mit --config .github/betterleaks.toml
+title = "Tokensuche"
+minVersion = "2.0.3"
+
+# Nur erzeugte oder fremde Dateien auslassen. Keine Quelltext-Ordner eintragen!
+prefilter = '''
+matchesAny(attributes["path"] ?? "", [
+  "(^|/)node_modules/",
+  "(^|/)(package-lock\\.json|npm-shrinkwrap\\.json|yarn\\.lock|pnpm-lock\\.yaml|pubspec\\.lock)$",
+])
+'''
+
+[extend]
+useDefault = true

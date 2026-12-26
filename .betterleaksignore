@@ -1,0 +1,5 @@
+# Gepruefte Fehlalarme (Fingerabdruck = SHA-256 des Werts)
+# lib/WABinary/constants.js: feste Zeichenkette aus dem WhatsApp-Woerterbuch, steht auch in anderen WhatsApp-Bibliotheken
+7ab242f431236c83b2aeabba8d1ea0bb79619191ea1abacb68fdad4cf6a2c99f
+# WAProto/index.js: das Wort "password" im erzeugten Code
+5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8
