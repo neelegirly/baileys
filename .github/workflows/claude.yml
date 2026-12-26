@@ -4,6 +4,7 @@
 # Fehlt es, endet der Lauf gruen mit einem Hinweis.
 # Schalter (Settings > Secrets and variables > Actions > Variables), alle freiwillig:
 #   CLAUDE_APP=an       Claude-GitHub-App benutzen (erst einrichten!), sonst GITHUB_TOKEN
+#                       Dann hier und in claude-review.yml bei permissions "id-token: write" ergaenzen.
 #   CLAUDE_KOMMENTARE   weitere GitHub-Namen (mit Komma), deren Kommentare Claude lesen darf
 name: Claude Auftrag
 
@@ -54,7 +55,6 @@ jobs:
       issues: write # Antwort im Issue
       pull-requests: write # Antwort im PR
       actions: read # Testergebnisse lesen
-      id-token: write # nur fuer die Claude-GitHub-App noetig (CLAUDE_APP=an)
     steps:
       - name: Anmeldung vorhanden?
         id: anmeldung
